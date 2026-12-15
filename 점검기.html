@@ -45,6 +45,8 @@ header h1{margin:0;font-size:22px;line-height:1.25;font-weight:700;letter-spacin
 .file{font-size:12.5px;padding:2px 9px;border-radius:999px;background:#C9CFD7;color:var(--ink)}
 .file.off{background:transparent;border:1px dashed #9AA2AD;color:var(--muted)}
 .controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.limit{font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.limit input{width:7.5em;font:inherit;border:1px solid #C9CFD7;border-radius:6px;padding:4px 8px;background:var(--paper);color:var(--ink)}
 .seg{display:inline-flex;background:#C9CFD7;border-radius:8px;padding:3px}
 .seg button{border:0;background:transparent;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--muted)}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(28,34,48,.15)}
@@ -125,13 +127,14 @@ body.ready.dragging #dropveil{display:flex}
       <p class="big">원고 파일을 여기로 끌어다 놓으세요</p>
       <p class="small">여러 파일을 한꺼번에 놓아도 됩니다. 이름이 같은 파일끼리 묶어 봅니다.</p>
       <button class="pick" id="pickBtn">파일 고르기</button>
-      <input type="file" id="fileIn" multiple hidden accept=".tex,.pdf,.log,.aux,.gz,.docx,.hwpx,.csv">
+      <input type="file" id="fileIn" multiple hidden accept=".tex,.pdf,.log,.aux,.gz,.docx,.hwpx,.txt,.csv">
       <dl class="kinds">
         <dt>.tex</dt><dd>문장 점검. 이것만 있어도 됩니다.</dd>
         <dt>+ .pdf</dt><dd>쪽 미리보기, 여백 밖으로 나간 그림·표 찾기</dd>
         <dt>+ .log, .aux</dt><dd>본문 폭 넘침, 줄 번호, 그림·표 위치, 자동 수정</dd>
         <dt>+ .synctex.gz</dt><dd>로그 경고를 쪽 위의 정확한 자리에 표시</dd>
         <dt>.docx, .hwpx</dt><dd>Word·한글 원고 문장 점검 (PDF로 내보낸 파일을 같이 놓으면 미리보기)</dd>
+        <dt>.txt, 붙여넣기</dt><dd>자기소개서처럼 입력 칸에 쓴 글. 글을 복사해 이 창에서 Ctrl+V(⌘+V)를 눌러도 됩니다</dd>
         <dt>.csv</dt><dd>내 용어집 (한 줄에 표준,이형)</dd>
       </dl>
     </div>
@@ -156,6 +159,7 @@ body.ready.dragging #dropveil{display:flex}
       <button data-genre="학술" aria-pressed="true">학술 문서</button>
       <button data-genre="지원서류" aria-pressed="false">지원서류</button>
     </div>
+    <label class="limit">글자 수 범위 <input id="limitIn" inputmode="numeric" placeholder="예: 500-1000" size="9"></label>
     <div class="seg" role="group" aria-label="종류" id="catSeg">
       <button data-cat="전체" aria-pressed="true">전체</button>
       <button data-cat="조판" aria-pressed="false">조판</button>
@@ -273,21 +277,22 @@ async function unzip(buf){   // 필요한 xml만 읽는 작은 zip 해제기
 const stem = n => n.replace(/\.synctex\.gz$/i, '').replace(/\.[^.]+$/, '');
 async function addFiles(list){
   // 다른 원고를 놓으면 앞 원고의 PDF·로그는 버린다
-  const newDoc = list.find(f => /\.(tex|docx|hwpx)$/i.test(f.name));
+  const newDoc = list.find(f => /\.(tex|docx|hwpx|txt)$/i.test(f.name));
   const cur = F.texName || F.docName;
   if (newDoc && cur && stem(newDoc.name) !== stem(cur)) for (const k of ['pdf','pdfName','log','aux','synctex']) delete F[k];
   for (const f of list){
     const n = f.name, low = n.toLowerCase();
-    if (low.endsWith('.tex')){ F.tex = await f.text(); F.texName = n; }
+    if (low.endsWith('.tex')){ F.tex = await f.text(); F.texName = n; F.txt = null; }
     else if (low.endsWith('.pdf')){ F.pdf = await f.arrayBuffer(); F.pdfName = n; }
     else if (low.endsWith('.log')){ F.log = await f.text(); }
     else if (low.endsWith('.aux')){ F.aux = await f.text(); }
     else if (low.endsWith('.synctex.gz')){ try { F.synctex = await gunzip(await f.arrayBuffer()); } catch(e){ F.synctex = null; } }
-    else if (low.endsWith('.docx') || low.endsWith('.hwpx')){ F.doc = await f.arrayBuffer(); F.docName = n; F.docKind = low.endsWith('.docx') ? 'docx' : 'hwpx'; F.tex = null; F.texName = null; }
+    else if (low.endsWith('.docx') || low.endsWith('.hwpx')){ F.doc = await f.arrayBuffer(); F.docName = n; F.docKind = low.endsWith('.docx') ? 'docx' : 'hwpx'; F.tex = null; F.texName = null; F.txt = null; }
+    else if (low.endsWith('.txt')){ F.txt = await f.text(); F.docName = n; F.doc = null; F.tex = null; F.texName = null; }
     else if (low.endsWith('.csv')){ F.glossary = await f.text(); }
     else if (low.endsWith('.hwp')){ alert('한글 .hwp 파일은 읽을 수 없습니다. 한글에서 [다른 이름으로 저장 → HWPX]로 저장해 주세요.'); }
   }
-  if (!F.tex && !F.doc && !F.pdf){ alert('.tex, .docx, .hwpx 원고나 PDF를 놓아 주세요.'); return; }
+  if (!F.tex && !F.doc && !F.txt && !F.pdf){ alert('.tex, .docx, .hwpx, .txt 원고나 PDF를 놓아 주세요. 글을 복사해 Ctrl+V로 붙여 넣어도 됩니다.'); return; }
   await run();
 }
 
@@ -365,6 +370,9 @@ const RX = [
   ['K-A07','상투적 결론','참고','문장',/(의의가 있다|시사점을 제공|기여할 것으로 기대|것으로 기대된다)/],
   ['K-F01','띄어쓰기(의존 명사)','필수','문장',/((는|은|을|할|한|될|된)것(이|을|은|으로|도|과|만)|(할|될|한|된)수(있|없))/],
   ['K-F01','띄어쓰기(보조 용언)','참고','문장',/(해(볼|보|본|봤)[가-힣])/],
+  ['K-F01','띄어쓰기(-어야 하다)','필수','문장',/[가-힣]야(한다|하는|하며|하고|하므로|하기|할|했|하였|합니다|함)/],
+  ['K-F01','띄어쓰기(만하다)','참고','문장',/(할|될|볼|쓸|갈|올|줄|살|알|들|을)만(한|하다|하)/],
+  ['K-F09','으로서/으로써','필수','문장',/(팀장|팀원|조장|회장|대표|연구원|연구보조원|보조원|연구자|학생|대학원생|저자|제1저자|교신저자|지원자|책임자|일원|구성원|담당자|발표자|참가자|리더)(으로써|로써)/],
   ['K-F05','줄표','참고','문장',/(—|---)/],
   ['K-F06','느낌표','권장','문장',/!/],
   ['K-F07','본문 기호','권장','문장',/[→⇒←↔⟶※~〜]/],
@@ -381,7 +389,7 @@ function kf02(s){
   return null;
 }
 const count = (t, w) => t.split(w).length - 1;
-function check(paras, glossary, genre){
+function check(paras, glossary, genre, limit){
   const app = genre === '지원서류';
   const its = []; paras.forEach((p, pi) => itemsOf(p).forEach(([s, g]) => its.push([pi, s, g])));
   const sents = its.map(([pi, s]) => [pi, s]);
@@ -428,6 +436,21 @@ function check(paras, glossary, genre){
   const gi = its.map((x, i) => x[2] ? i : -1).filter(i => i >= 0);
   if (gi.length && gi.length * 2 > its.length) hits.push([gi[0],'K-F08','개조식 문서','참고','문단',`${its.length}문장 중 ${gi.length}개가 개조식`]);
   else for (const i of gi){ const s = sents[i][1], m = s.match(BULLET) || s.match(NOMEND); hits.push([i,'K-F08','개조식 표지','권장','문단',m[0].trim()]); }
+  // K-S21: 어미 혼용. 적게 쓰인 쪽을 지적한다
+  for (const [lg, sh] of [['하였','했'],['되었','됐']]){
+    const end = (s, w) => new RegExp(w + '다(\\([^()]*\\))?\\.?$').test(s);
+    const il = [], ish = [];
+    sents.forEach(([, s], i) => { if (end(s, lg)) il.push(i); else if (end(s, sh)) ish.push(i); });
+    if (il.length && ish.length){
+      if (il.length === ish.length) for (const i of il.concat(ish)) hits.push([i,'K-S21','어미 혼용','참고','문장',`"-${lg}다"와 "-${sh}다"가 같은 수로 섞임`]);
+      else { const [mino, w, other] = il.length < ish.length ? [il, lg, sh] : [ish, sh, lg]; for (const i of mino) hits.push([i,'K-S21','어미 혼용','참고','문장',`"-${w}다" (문서 다수: "-${other}다")`]); }
+    }
+  }
+  // K-P03: 글자 수 범위 (공백 포함)
+  if (limit && sents.length){
+    const n = paras.reduce((a, p) => a + [...p].length, 0);
+    if (n < limit[0] || n > limit[1]) hits.push([0,'K-P03','글자 수 범위','필수','서류',`공백 포함 ${n}자 (범위 ${limit[0]}~${limit[1]}자)`]);
+  }
   sents.forEach(([pi, s], idx) => { const m = s.match(BLIND); if (m) hits.push([idx,'K-P01','출신 정보(블라인드)', app ? '필수' : '참고','서류',m[0]]); });
   sents.forEach(([pi, s], idx) => {
     if (s.includes('본 연구에서는')){ per[pi] = (per[pi] || 0) + 1; if (per[pi] === 2) hits.push([idx,'K-C08','"본 연구에서는" 반복','참고','문단','같은 문단 2회째']); }
@@ -673,10 +696,13 @@ async function run(rerender){
   try {
     let paras = [], lines = null, start = 0, name = F.texName || F.docName || F.pdfName;
     if (F.tex){ ({paras, lines, start} = readTex(F.tex)); }
+    else if (F.txt != null){ paras = F.txt.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).map(l => l.trim()).filter(Boolean); }
     else if (F.doc){ const xs = await unzip(F.doc); paras = F.docKind === 'docx' ? xmlParas(xs['word/document.xml'] || '', 'w:p', 'w:t') : Object.keys(xs).sort().flatMap(k => xmlParas(xs[k], 'hp:p', 'hp:t')); }
     let gl = null;
     if (F.glossary) gl = F.glossary.replace(/^\uFEFF/, '').split(/\r?\n/).map(r => r.split(',').map(x => x.trim())).filter(r => r.length >= 2 && r[0]);
-    const {sents, hits} = check(paras, gl, S.genre);
+    const lm = (($('#limitIn') || {}).value || '').match(/\d+/g), limit = lm ? (lm.length >= 2 ? [+lm[0], +lm[1]] : [0, +lm[0]]) : null;
+    const {sents, hits} = check(paras, gl, S.genre, limit);
+    const nchar = paras.reduce((a, p) => a + [...p].length, 0), ncharNs = paras.reduce((a, p) => a + [...p.replace(/\s/g, '')].length, 0);
     let P = null;
     if (F.pdf){ if (!S.pdfCache || S.pdfCache.buf !== F.pdf){ S.pdfCache = {buf: F.pdf, ...(await readPdf(F.pdf))}; } P = S.pdfCache.pages; }
     const lay = (F.tex || F.pdf) ? layoutCheck(lines, P) : {issues: [], textBox: null};
@@ -714,7 +740,7 @@ async function run(rerender){
     if (rerender && S.R && S.R.name === name) prev = S.R.prev;   // 단위만 바꿔 다시 그릴 때는 같은 비교 유지
     else try { prev = JSON.parse(localStorage.getItem(hk) || 'null'); localStorage.setItem(hk, JSON.stringify(now)); } catch(e) {}
     if (prev && prev.sig !== sig) prev = null;   // 넣은 파일 구성이 다르면 비교하지 않는다
-    S.R = {name, items, below, lay, P, sents, nsent: sents.length, fixes, lines, prev, now};
+    S.R = {name, items, below, lay, P, sents, nsent: sents.length, fixes, lines, prev, now, nchar, ncharNs, limit};
     document.body.classList.add('ready');
     render();
   } catch(e){
@@ -750,6 +776,7 @@ function summary(){
   const R = S.R, lay = R.items.filter(i => i.cat === '조판').length, sen = R.items.filter(i => i.cat === '문장');
   const by = g => sen.filter(i => i.grade === g).length;
   let s = `${R.P ? R.P.length + '쪽, ' : ''}문장 ${R.nsent}개를 ${S.unit} 단위까지 봤어요. 조판 <b>${lay}건</b>, 문장 <b>${sen.length}건</b>(필수 ${by('필수')}, 권장 ${by('권장')}, 참고 ${by('참고')}).`;
+  s += ` 글자 수는 공백 포함 ${R.nchar}자, 공백 제외 ${R.ncharNs}자예요${R.limit ? `(범위 ${R.limit[0]}~${R.limit[1]}자)` : ''}.`;
   const below = Object.entries(R.below).map(([u, c]) => `${u} 단위 필수 ${c}건`);
   if (below.length) s += ` ${below.join(', ')}은 그 단위로 바꾸면 보여요.`;
   if (R.fixes.length) s += ` 자동으로 고칠 수 있는 곳이 ${R.fixes.filter(f => !f.pkg).length}군데 있어요.`;
@@ -855,7 +882,7 @@ function downloadFixed(){
 
 function listText(){
   const R = S.R, v = R.items;
-  const head = `[점검기 기계 점검 결과] 파일: ${R.name}, 문서 종류: ${S.genre}, 단위: ${S.unit}, 문장 ${R.nsent}개${R.P ? ', ' + R.P.length + '쪽' : ''}\n` +
+  const head = `[점검기 기계 점검 결과] 파일: ${R.name}, 문서 종류: ${S.genre}, 단위: ${S.unit}, 문장 ${R.nsent}개, 글자 수 ${R.nchar}자(공백 제외 ${R.ncharNs}자)${R.P ? ', ' + R.P.length + '쪽' : ''}\n` +
     `아래 항목은 다시 세지 말고, 지침에 따라 문맥 규칙(AI 규칙)을 이어서 점검해 주세요. 원고는 함께 첨부합니다.\n`;
   const body = v.map(it => `${it.n}. [${it.cat}/${it.grade}] ${it.title} (${it.where || '위치 미상'})` +
     (it.detail ? ` ${it.detail}` : '') + (it.frag ? ` 걸린 부분: "${it.frag}"` : '') + (it.sent ? ` 문장: "${it.sent.slice(0, 40)}…"` : '') +
@@ -874,6 +901,13 @@ async function copyList(){
 $('#pickBtn').onclick = () => $('#fileIn').click();
 $('#moreBtn').onclick = () => $('#fileIn').click();
 $('#copyBtn').onclick = copyList;
+$('#limitIn').onchange = () => { if (S.R) run(true); };
+// 글을 복사해 붙여 넣으면 .txt처럼 점검한다 (입력 칸 안에 붙여 넣을 때는 제외)
+addEventListener('paste', e => {
+  if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const t = e.clipboardData && e.clipboardData.getData('text/plain');
+  if (t && t.trim()) addFiles([new File([t], '붙여넣은 글.txt', {type: 'text/plain'})]);
+});
 $('#fileIn').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
 let dragDepth = 0;
 addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });

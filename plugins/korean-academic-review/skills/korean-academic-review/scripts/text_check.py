@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""국문 학술 문서 기계 점검 (베타 0.3)
+"""국문 학술 문서 기계 점검 (베타 0.4)
 
 사용법:
-  python text_check.py 원고.tex [--unit 구조|문단|문장] [--genre 학술|지원서류] [--glossary 용어집.csv] [--json]
+  python text_check.py 원고.tex [--unit 구조|문단|문장] [--genre 학술|지원서류] [--limit 500,1000] [--glossary 용어집.csv] [--json]
 
 --genre 지원서류: 연구계획 에세이, 자기소개서처럼 지원서에 내는 글. 구체적 수치(K-P02),
 가운뎃점(K-F07)을 지적하고, 출신이 드러나는 정보(K-P01)를 필수로 올린다.
+--limit 최소,최대: 글자 수(공백 포함)가 범위를 벗어나면 알린다(K-P03). 최대만 주려면 --limit 1000.
 
-입력: .tex, .docx, .hwpx (바이너리 .hwp는 지원하지 않음. 한글에서 HWPX로 저장)
+입력: .tex, .docx, .hwpx, .txt (바이너리 .hwp는 지원하지 않음. 한글에서 HWPX로 저장)
+.txt는 줄 하나를 문단 하나로 본다. 지원서 입력 칸에 쓴 글을 붙여 넣어 점검할 때 쓴다.
 출력: 규칙에 걸린 문장 목록 (위치, 규칙, 등급, 걸린 부분). 문장을 고쳐 쓰지는 않는다.
 
 여기서 잡는 것은 정규식으로 판정할 수 있는 규칙뿐이다. 문맥을 봐야 하는 규칙
@@ -77,6 +79,11 @@ def _xml_paras(xml, ptag, ttag):
         if txt.strip():
             out.append(txt.strip())
     return out
+
+
+def read_txt(path):
+    raw = open(path, encoding='utf-8-sig', errors='ignore').read()
+    return [l.strip() for l in raw.splitlines() if l.strip()]
 
 
 def read_docx(path):
@@ -156,6 +163,9 @@ RX = [
     ('K-A07', '상투적 결론', '참고', '문장', r'(의의가 있다|시사점을 제공|기여할 것으로 기대|것으로 기대된다)'),
     ('K-F01', '띄어쓰기(의존 명사)', '필수', '문장', r'((는|은|을|할|한|될|된)것(이|을|은|으로|도|과|만)|(할|될|한|된)수(있|없))'),
     ('K-F01', '띄어쓰기(보조 용언)', '참고', '문장', r'(해(볼|보|본|봤)[가-힣])'),
+    ('K-F01', '띄어쓰기(-어야 하다)', '필수', '문장', r'[가-힣]야(한다|하는|하며|하고|하므로|하기|할|했|하였|합니다|함)'),
+    ('K-F01', '띄어쓰기(만하다)', '참고', '문장', r'(할|될|볼|쓸|갈|올|줄|살|알|들|을)만(한|하다|하)'),
+    ('K-F09', '으로서/으로써', '필수', '문장', r'(팀장|팀원|조장|회장|대표|연구원|연구보조원|보조원|연구자|학생|대학원생|저자|제1저자|교신저자|지원자|책임자|일원|구성원|담당자|발표자|참가자|리더)(으로써|로써)'),
     ('K-F05', '줄표', '참고', '문장', r'(—|---)'),
     ('K-F06', '느낌표', '권장', '문장', r'!'),
     ('K-F07', '본문 기호', '권장', '문장', r'[→⇒←↔⟶※~〜]'),
@@ -185,7 +195,7 @@ def kf02(s):
     return None
 
 
-def check(paras, glossary=None, genre='학술'):
+def check(paras, glossary=None, genre='학술', limit=None):
     app = genre == '지원서류'
     its = [(pi, s, g) for pi, p in enumerate(paras) for s, g in items_of(p)]
     sents = [(pi, s) for pi, s, _ in its]
@@ -261,6 +271,23 @@ def check(paras, glossary=None, genre='학술'):
             s = sents[idx][1]
             m = BULLET.match(s) or NOMEND.search(s)
             hits.append((idx, 'K-F08', '개조식 표지', '권장', '문단', m.group(0).strip()))
+    # K-S21: 어미 혼용 ("-하였다"와 "-했다", "-되었다"와 "-됐다"). 적게 쓰인 쪽을 지적한다
+    for long_, short_ in (('하였', '했'), ('되었', '됐')):
+        end = lambda s, w: re.search(w + r'다(\([^()]*\))?\.?$', s)
+        il = [i for i, (_, s) in enumerate(sents) if end(s, long_)]
+        ish = [i for i, (_, s) in enumerate(sents) if end(s, short_) and not end(s, long_)]
+        if il and ish:
+            mino, w, other = (il, long_, short_) if len(il) < len(ish) else (ish, short_, long_)
+            if len(il) == len(ish):
+                mino, w, other = il + ish, long_ + '/' + short_, '같은 수'
+            for i in mino:
+                hits.append((i, 'K-S21', '어미 혼용', '참고', '문장', f'"-{w}다" (문서 다수: "-{other}다")' if other != '같은 수' else f'"-{long_}다"와 "-{short_}다"가 같은 수로 섞임'))
+    # K-P03: 글자 수 범위 (공백 포함)
+    if limit and sents:
+        lo, hi = limit
+        n = sum(len(p) for p in paras)
+        if n < lo or n > hi:
+            hits.append((0, 'K-P03', '글자 수 범위', '필수', '서류', f'공백 포함 {n}자 (범위 {lo}~{hi}자)'))
     # K-P01: 출신이 드러나는 정보 (지원서류는 필수, 그 밖에는 블라인드 제출 대비 참고)
     for idx, (pi, s) in enumerate(sents):
         m = BLIND.search(s)
@@ -284,6 +311,7 @@ def main():
     ap.add_argument('file')
     ap.add_argument('--unit', default='문단', choices=['구조', '문단', '문장'])
     ap.add_argument('--genre', default='학술', choices=['학술', '지원서류'])
+    ap.add_argument('--limit', help='글자 수 범위: 최소,최대 또는 최대')
     ap.add_argument('--glossary', help='CSV: 표준,이형 (머리줄 없이 한 줄에 한 쌍)')
     ap.add_argument('--json', action='store_true')
     a = ap.parse_args()
@@ -295,14 +323,22 @@ def main():
         paras = read_docx(a.file)
     elif f.endswith('.hwpx'):
         paras = read_hwpx(a.file)
+    elif f.endswith('.txt'):
+        paras = read_txt(a.file)
     elif f.endswith('.hwp'):
         sys.exit('바이너리 .hwp는 지원하지 않습니다. 한글에서 [다른 이름으로 저장 → HWPX]로 저장해 주세요.')
     else:
-        sys.exit('지원 형식: .tex, .docx, .hwpx')
+        sys.exit('지원 형식: .tex, .docx, .hwpx, .txt')
     gl = None
     if a.glossary:
         gl = [tuple(r[:2]) for r in csv.reader(open(a.glossary, encoding='utf-8-sig')) if len(r) >= 2 and r[0].strip()]
-    sents, hits = check(paras, gl, a.genre)
+    lim = None
+    if a.limit:
+        v = [int(x) for x in re.findall(r'\d+', a.limit)]
+        lim = (v[0], v[1]) if len(v) >= 2 else (0, v[0])
+    sents, hits = check(paras, gl, a.genre, lim)
+    nchar = sum(len(p) for p in paras)
+    nchar_ns = sum(len(re.sub(r'\s', '', p)) for p in paras)
     sel = UNIT_ORDER[a.unit]
     shown, counted = [], defaultdict(int)
     for h in hits:
@@ -322,12 +358,13 @@ def main():
         else:
             loc[idx] = f'{pi + 1}문단'
     if a.json:
-        print(json.dumps({'문장 수': len(sents), '문서 종류': a.genre,
+        print(json.dumps({'문장 수': len(sents), '문서 종류': a.genre, '글자 수': {'공백 포함': nchar, '공백 제외': nchar_ns},
                           '지적': [{'위치': loc[i], '규칙': r, '이름': n, '등급': g, '단위': u, '걸린 부분': fr,
                                    '문장': sents[i][1][:80]} for i, r, n, g, u, fr in shown],
                           '아래 단위 필수 오류 수': dict(counted)}, ensure_ascii=False, indent=1))
         return
     print(f'# 기계 점검 결과 ({a.genre}, {a.unit} 단위까지, 문장 {len(sents)}개)\n')
+    print(f'글자 수: 공백 포함 {nchar}자, 공백 제외 {nchar_ns}자' + (f' (범위 {lim[0]}~{lim[1]}자)' if lim else '') + '\n')
     order = {'필수': 0, '권장': 1, '참고': 2}
     if not shown:
         print('걸린 문장이 없습니다.')
