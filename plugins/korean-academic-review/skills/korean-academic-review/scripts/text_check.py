@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""국문 학술 문서 기계 점검 (베타 0.2)
+
+사용법:
+  python text_check.py 원고.tex [--unit 구조|문단|문장] [--glossary 용어집.csv] [--json]
+
+입력: .tex, .docx, .hwpx (바이너리 .hwp는 지원하지 않음. 한글에서 HWPX로 저장)
+출력: 규칙에 걸린 문장 목록 (위치, 규칙, 등급, 걸린 부분). 문장을 고쳐 쓰지는 않는다.
+
+여기서 잡는 것은 정규식으로 판정할 수 있는 규칙뿐이다. 문맥을 봐야 하는 규칙
+(접속어 논리, 지시어 선행사, 근거 없는 단정 등)은 SKILL.md의 절차대로 Claude가 판단한다.
+"""
+import re, sys, json, zipfile, argparse, csv
+from collections import defaultdict
+
+# ---------------------------------------------------------------- 입력 읽기
+def read_tex(path):
+    raw = open(path, encoding='utf-8', errors='ignore').read()
+    lines = raw.split('\n')
+    s = raw.find('\\begin{document}')
+    start_line = raw[:s].count('\n') if s >= 0 else 0
+    t = raw[s:] if s >= 0 else raw
+    for end in ('\\begin{thebibliography}', '\\bibliography{', '\\printbibliography'):
+        e = t.find(end)
+        if e > 0:
+            t = t[:e]
+            break
+    t = re.sub(r'(?<!\\)%.*', '', t)
+    # 장·절 제목은 문단 경계로 바꾼다 (제목이 다음 문장 앞에 붙지 않게)
+    t = re.sub(r'\\(chapter|section|subsection|subsubsection|paragraph)\*?(\[[^\]]*\])?\{[^{}]*\}', '\n\n', t)
+    # .aux가 있으면 \ref를 실제 번호로 바꾼다 (번호 뒤 조사 점검용)
+    import os
+    auxp = os.path.splitext(path)[0] + '.aux'
+    labels = {}
+    if os.path.exists(auxp):
+        for m in re.finditer(r'\\newlabel\{([^}]*)\}\{\{([^}]*)\}', open(auxp, encoding='utf-8', errors='ignore').read()):
+            labels[m.group(1)] = m.group(2)
+    t = re.sub(r'\\(ref|eqref|autoref|cref|Cref)\{([^}]*)\}', lambda m: labels.get(m.group(2), '[번호]'), t)
+    # 본문이 아닌 환경은 자리표시만 남긴다 (문맥이 끊겨 보이지 않게)
+    def place(kind):
+        return lambda m: ' [' + kind + '] '
+    for env, kind in [('table', '표'), ('figure', '그림'), ('tikzpicture', '그림'),
+                      ('equation', '수식'), ('align', '수식'), ('gather', '수식'),
+                      ('multline', '수식'), ('eqnarray', '수식'), ('tabular', '표')]:
+        t = re.sub(r'\\begin\{' + env + r'\*?\}.*?\\end\{' + env + r'\*?\}', place(kind), t, flags=re.S)
+    t = re.sub(r'\$\$.*?\$\$', ' [수식] ', t, flags=re.S)
+    t = re.sub(r'\\\[.*?\\\]', ' [수식] ', t, flags=re.S)
+    t = re.sub(r'\$[^$]*\$', 'X', t)
+    t = re.sub(r'\\cite[tp]?\*?(\[[^\]]*\])*\{[^}]*\}', '', t)
+    t = t.replace('~', ' ')
+    keep = r'textbf|textit|emph|text|textrm|mathrm|section|subsection|subsubsection|paragraph|caption|footnote|ref|eqref|autoref|cref|Cref|label'
+    def cmd(m):
+        c = m.group(1)
+        if c == 'label':
+            return ''
+        if c in ('ref', 'eqref', 'autoref', 'cref', 'Cref'):
+            return '[번호]'
+        return m.group(2)
+    for _ in range(2):
+        t = re.sub(r'\\(' + keep + r')\*?\{([^{}]*)\}', cmd, t)
+    t = re.sub(r'\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^{}]*\})?', '', t)
+    t = re.sub(r'[{}]', '', t)
+    paras = [re.sub(r'\s+', ' ', p).strip() for p in re.split(r'\n\s*\n', t)]
+    paras = [re.sub(r' +([.,])', r'\1', p) for p in paras if p]
+    return paras, lines, start_line
+
+
+def _xml_paras(xml, ptag, ttag):
+    out = []
+    for p in re.findall(r'<' + ptag + r'[ >].*?</' + ptag + r'>', xml, flags=re.S):
+        txt = ''.join(re.findall(r'<' + ttag + r'(?: [^>]*)?>([^<]*)</' + ttag + r'>', p))
+        txt = (txt.replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
+               .replace('&quot;', '"').replace('&apos;', "'"))
+        if txt.strip():
+            out.append(txt.strip())
+    return out
+
+
+def read_docx(path):
+    with zipfile.ZipFile(path) as z:
+        xml = z.read('word/document.xml').decode('utf-8', 'ignore')
+    return _xml_paras(xml, 'w:p', 'w:t')
+
+
+def read_hwpx(path):
+    with zipfile.ZipFile(path) as z:
+        names = sorted(n for n in z.namelist() if re.match(r'Contents/section\d+\.xml', n))
+        paras = []
+        for n in names:
+            paras += _xml_paras(z.read(n).decode('utf-8', 'ignore'), 'hp:p', 'hp:t')
+    return paras
+
+
+# 문장 끝: "다." "요." "함." 등, 그리고 "다(Kim 등, 2020)."처럼 인용 괄호가 붙은 끝
+SENT_END = re.compile(r'(?<=[다요함음됨임])(?:\([^()]*\))?\.(?=\s|$)')
+
+
+def split_sents(para):
+    """끝맺은 문장만 돌려준다. 제목, 양식 칸, 표 칸처럼 끝맺지 않은 조각은 버린다."""
+    out, last = [], 0
+    for m in SENT_END.finditer(para):
+        s = para[last:m.end()].strip()
+        last = m.end()
+        if len(re.findall(r'[가-힣]', s)) >= 8:
+            out.append(s)
+    return out
+
+
+def locate(sent, lines, start, pos):
+    """tex 원문에서 문장이 시작하는 줄 번호를 찾는다 (앞에서부터 차례로)."""
+    words = [w for w in sent.split() if re.search(r'[가-힣]{2,}', w)][:4]
+    for k in range(len(words) - 1):
+        a, b = words[k], words[k + 1]
+        for i in range(max(pos, start), len(lines)):
+            if a in lines[i] and (b in lines[i] or (i + 1 < len(lines) and b in lines[i + 1])):
+                return i + 1
+    for w in words:
+        for i in range(max(pos, start), len(lines)):
+            if w in lines[i]:
+                return i + 1
+    return None
+
+# ---------------------------------------------------------------- 규칙
+# (번호, 이름, 등급, 단위, 정규식) — 1차 검증(학위논문 51개 버전) 결과를 반영한 판
+RX = [
+    ('K-S03', '이중 피동', '필수', '문장', r'(되어지|되어진|되어져|잊혀지|잊혀진|쓰여지|쓰여진|불려지|불려진|짜여지|짜여진|나뉘어지|나뉘어진|믿겨지|담겨지|담겨진|놓여지|놓여진|열려지|열려진|닫혀지|닫혀진)'),
+    ('K-S03', '이중 피동(견해 갈림)', '참고', '문장', r'(보여지|보여진|보여져)'),
+    ('K-S04', '번역 투', '참고', '문장', r'(에 의해|에 의하여|에 의한|[을를] 가진다|[을를] 가지는|[을를] 가지며|[을를] 가지고|에 있어서|에 있어 |를 통해|을 통해)'),
+    ('K-S05', '명사화 동사', '참고', '문장', r'[을를] (수행|진행|실시)(하|한|했|할|하였)'),
+    ('K-S08', '모호한 매개어', '참고', '문장', r'에 대한 \S+의 '),
+    ('K-S09', '군더더기', '권장', '문장', r'((하는|할|되는) 것이 가능|[라다]고 할 수 있|라 할 수 있)'),
+    ('K-S16', '수사적 대조·거창한 도입', '참고', '문장', r'([이가] 아니라 [^.]*이다|주목할 (점|만한)|핵심은 |중요한 것은 )'),
+    ('K-A01', '부재 주장', '권장', '문장', r'((연구|사례|보고|논문)[은는이가] (없다|드물다|거의 없)|아는 한|확인한 (연구|사례)는)'),
+    ('K-A06', '과장 형용사', '권장', '문장', r'(획기적|혁신적|탁월한|완벽한|압도적)'),
+    ('K-A07', '상투적 결론', '참고', '문장', r'(의의가 있다|시사점을 제공|기여할 것으로 기대|것으로 기대된다)'),
+    ('K-F01', '띄어쓰기(의존 명사)', '필수', '문장', r'((는|은|을|할|한|될|된)것(이|을|은|으로|도|과|만)|(할|될|한|된)수(있|없))'),
+    ('K-F01', '띄어쓰기(보조 용언)', '참고', '문장', r'(해(볼|보|본|봤)[가-힣])'),
+    ('K-F05', '줄표', '참고', '문장', r'(—|---)'),
+    ('K-F06', '느낌표', '권장', '문장', r'!'),
+    ('K-F07', '본문 기호', '권장', '문장', r'[→⇒←↔⟶※~〜]'),
+]
+RXC = [(a, b, c, d, re.compile(e)) for a, b, c, d, e in RX]
+
+# 표기 혼용 (K-T01): 흔한 이형 쌍. 사용자 용어집이 있으면 그것을 우선한다.
+VAR = [('데이터', '자료'), ('모델', '모형'), ('정칙화', '정규화'), ('에포크', '에폭'),
+       ('퍼텐셜', '포텐셜'), ('메시지', '메세지'), ('파라미터', '매개변수'), ('파라메터', '파라미터'),
+       ('알고리듬', '알고리즘'), ('시뮬레이션', '모의실험'), ('그래프', '그라프'), ('센서', '감지기')]
+BATCHIM = {'0': 1, '1': 1, '2': 0, '3': 1, '4': 0, '5': 0, '6': 1, '7': 1, '8': 1, '9': 0}
+
+
+def kf02(s):
+    for m in re.finditer(r'(Figure|Fig\.|Table|그림|표|식|Eq\.?|\[번호\]) ?\(?([0-9]+(?:\.[0-9]+)?)\)?(와|과|를|을|는|은|가|이)(?![가-힣])', s):
+        b = BATCHIM[m.group(2)[-1]]
+        p = m.group(3)
+        if (b and p in '와를는가') or ((not b) and p in '과을은이'):
+            return m.group(0)
+    return None
+
+
+def check(paras, glossary=None):
+    sents = [(pi, s) for pi, p in enumerate(paras) for s in split_sents(p)]
+    hits = []
+    txt = ' '.join(s for _, s in sents)
+    pairs = glossary or VAR
+    minority = []
+    for a, b in pairs:
+        ca, cb = txt.count(a), txt.count(b)
+        if glossary:      # 용어집: (표준, 이형) → 이형만 지적
+            if cb:
+                minority.append((b, a))
+        elif ca and cb:   # 둘 다 쓰이면 적게 쓰인 쪽을 지적 (같으면 둘 다)
+            if ca == cb:
+                minority += [(a, b), (b, a)]
+            else:
+                minority.append((a, b) if ca < cb else (b, a))
+    prev_conn = False
+    for idx, (pi, s) in enumerate(sents):
+        n = len(s.split())
+        if n > 35:
+            hits.append((idx, 'K-S01', '긴 문장', '권장', '문장', f'{n}어절'))
+        elif n > 25:
+            hits.append((idx, 'K-S01', '긴 문장', '참고', '문장', f'{n}어절'))
+        for rid, name, grade, unit, rx in RXC:
+            m = rx.search(s)
+            if m:
+                hits.append((idx, rid, name, grade, unit, m.group(0).strip()))
+        if len(re.findall(r'적(인|으로)', s)) >= 3:
+            hits.append((idx, 'K-S14', '~적 남용', '참고', '문장', '~적 3회 이상'))
+        k = kf02(s)
+        if k:
+            hits.append((idx, 'K-F02', '숫자 뒤 조사', '필수', '문장', k))
+        conn = bool(re.match(r'^(또한|더불어|나아가|아울러)', s))
+        if conn and prev_conn:
+            hits.append((idx, 'K-S12', '문두 접속어 연속', '참고', '문단', s.split()[0]))
+        prev_conn = conn
+        # K-S19: 한 문장에 수치 3개 이상 (인용 연도는 뺀다)
+        nums = re.findall(r'\d+\.\d+|\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?%', re.sub(r'(?<!\d)(19|20)\d{2}\)', ')', s))
+        if len(nums) >= 3:
+            hits.append((idx, 'K-S19', '수치 밀도', '권장', '문장', f'수치 {len(nums)}개'))
+        for mino, major in minority:
+            if mino in s:
+                hits.append((idx, 'K-T01', '표기 혼용', '필수', '용어', (f'"{mino}" / "{major}" 같은 수로 섞임' if txt.count(mino) == txt.count(major) else f'"{mino}" (문서 다수: "{major}")')))
+    # K-S19: 한 문단에 같은 모형·자료 이름(하이픈이 든 고유명) 3회 이상
+    seen = defaultdict(int)
+    for idx, (pi, s) in enumerate(sents):
+        for name in re.findall(r'(?<![A-Za-z0-9-])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+(?![A-Za-z0-9-])', s):
+            seen[(pi, name)] += 1
+            if seen[(pi, name)] == 3:
+                hits.append((idx, 'K-S19', '이름 반복', '권장', '문장', f'"{name}" 같은 문단 3회째'))
+    # K-C08: 같은 문단에 "본 연구에서는" 2회 이상
+    per = defaultdict(int)
+    for idx, (pi, s) in enumerate(sents):
+        if '본 연구에서는' in s:
+            per[pi] += 1
+            if per[pi] == 2:
+                hits.append((idx, 'K-C08', '"본 연구에서는" 반복', '참고', '문단', '같은 문단 2회째'))
+    return sents, hits
+
+
+UNIT_ORDER = {'구조': 0, '문단': 1, '문장': 2}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('file')
+    ap.add_argument('--unit', default='문단', choices=['구조', '문단', '문장'])
+    ap.add_argument('--glossary', help='CSV: 표준,이형 (머리줄 없이 한 줄에 한 쌍)')
+    ap.add_argument('--json', action='store_true')
+    a = ap.parse_args()
+    f = a.file.lower()
+    lines, start = None, 0
+    if f.endswith('.tex'):
+        paras, lines, start = read_tex(a.file)
+    elif f.endswith('.docx'):
+        paras = read_docx(a.file)
+    elif f.endswith('.hwpx'):
+        paras = read_hwpx(a.file)
+    elif f.endswith('.hwp'):
+        sys.exit('바이너리 .hwp는 지원하지 않습니다. 한글에서 [다른 이름으로 저장 → HWPX]로 저장해 주세요.')
+    else:
+        sys.exit('지원 형식: .tex, .docx, .hwpx')
+    gl = None
+    if a.glossary:
+        gl = [tuple(r[:2]) for r in csv.reader(open(a.glossary, encoding='utf-8-sig')) if len(r) >= 2 and r[0].strip()]
+    sents, hits = check(paras, gl)
+    sel = UNIT_ORDER[a.unit]
+    shown, counted = [], defaultdict(int)
+    for h in hits:
+        idx, rid, name, grade, unit, frag = h
+        u = UNIT_ORDER.get(unit)
+        if unit == '용어' or u is None or u <= sel:
+            shown.append(h)
+        elif grade == '필수':
+            counted[unit] += 1          # 고른 단위보다 아래 단위의 필수 오류는 개수만
+    pos, loc = 0, {}
+    for idx, (pi, s) in enumerate(sents):
+        if lines is not None:
+            ln = locate(s, lines, start, pos)
+            if ln:
+                pos = ln - 1
+            loc[idx] = f'{ln}줄' if ln else '?'
+        else:
+            loc[idx] = f'{pi + 1}문단'
+    if a.json:
+        print(json.dumps({'문장 수': len(sents),
+                          '지적': [{'위치': loc[i], '규칙': r, '이름': n, '등급': g, '단위': u, '걸린 부분': fr,
+                                   '문장': sents[i][1][:80]} for i, r, n, g, u, fr in shown],
+                          '아래 단위 필수 오류 수': dict(counted)}, ensure_ascii=False, indent=1))
+        return
+    print(f'# 기계 점검 결과 ({a.unit} 단위까지, 문장 {len(sents)}개)\n')
+    order = {'필수': 0, '권장': 1, '참고': 2}
+    if not shown:
+        print('걸린 문장이 없습니다.')
+    else:
+        print('| 위치 | 규칙 | 등급 | 걸린 부분 | 문장 앞부분 |\n|---|---|---|---|---|')
+        for i, r, n, g, u, fr in sorted(shown, key=lambda h: (order[h[3]], h[0])):
+            print(f'| {loc[i]} | {r} {n} | {g} | {fr} | {sents[i][1][:40]}… |')
+    for u, c in counted.items():
+        print(f'\n{u} 단위 필수 오류 {c}건은 {u} 단위 점검 때 보여 드립니다.')
+    print(f'\n100문장당 지적 {100 * len(hits) / max(1, len(sents)):.1f}건 (같은 문서를 다시 점검할 때 비교용)')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*_점검.html
+*_점검기록.json
+*.aux
+*.log
+*.synctex.gz
+*.xdv
+*.fls
+*.fdb_latexmk
+examples/*.pdf

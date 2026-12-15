@@ -1,0 +1,38 @@
+% 견본 보고서: 조판 점검과 문장 점검을 시험하려고 일부러 문제를 넣었습니다.
+% Noto Serif CJK KR 글꼴이 없으면 fontspec·setmainfont·XeTeXlinebreaklocale 세 줄을 \usepackage{kotex} 한 줄로 바꾸세요.
+\documentclass[11pt]{article}
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK KR}
+\XeTeXlinebreaklocale "ko"
+\usepackage{graphicx}
+\usepackage[a4paper,margin=25mm]{geometry}
+\begin{document}
+\section{서론}
+본 실험에서는 단진자의 주기를 측정하여 중력 가속도를 구하는 실험을 수행하였다. 단진자는 고전역학에서 가장 기본적인 계로, 작은 진폭에서 주기가 진폭에 무관하다는 성질을 가진다. 이는 단순히 교과서의 공식이 아니라 실제로 측정 가능한 물리적 현상이다. 본 실험을 통해 측정 데이터의 불확도를 분석하고, 이론값과 비교하는 것이 가능하다.
+
+또한 실험 장치는 그림 \ref{fig:setup}와 같다. 또한 진자의 길이는 다섯 가지로 바꾸어 측정하였다.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.4\linewidth]{fig_setup}
+\caption{실험 장치}\label{fig:setup}
+\end{figure}
+
+\section{방법}
+진자의 길이를 줄자로 측정하였고, 주기는 광센서를 이용하여 10회 진동 시간을 측정하는 방식으로 측정하였으며, 각 길이마다 다섯 번씩 반복하여 평균과 표준편차를 구하였고, 측정 자료는 표 \ref{tab:data}에 정리하였는데, 이 과정에서 공기 저항과 줄의 질량에 의한 효과는 무시할 수 있을 만큼 작다고 가정하였다.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{cccccccccc}
+길이 (m) & 주기 1 (s) & 주기 2 (s) & 주기 3 (s) & 주기 4 (s) & 주기 5 (s) & 평균 주기 (s) & 표준편차 (s) & 계산한 g (m/s$^2$) & 상대 오차 (\%)\\
+0.20 & 0.897 & 0.899 & 0.896 & 0.898 & 0.897 & 0.897 & 0.001 & 9.81 & 0.03\\
+\end{tabular}
+\caption{측정 자료}\label{tab:data}
+\end{table}
+
+\section{결과}
+측정한 중력 가속도는 $9.79 \pm 0.03$ m/s$^2$로, 표준값과 매우 잘 일치한다 — 이는 실험이 정확하게 수행되었음을 보여준다. 이러한 결과는 측정 방법의 신뢰성을 확인한 사례는 드물다는 점에서 의의가 있다.
+
+\section{결론}
+본 실험은 단진자 모형의 타당성을 확인하였다. 향후 연구에 기여할 것으로 기대된다.
+\end{document}

@@ -1,0 +1,81 @@
+# 국문 학술 문서 점검 (베타 0.2)
+
+국문 학위논문, 학위논문 요약본, 학술지 원고, 실험·연구 보고서를 점검하는 Claude 스킬(플러그인)입니다.
+
+- **점검:** 구조·문단·문장 단위로 문제를 지적합니다. 긴 문장과 꾸밈말, 모델명·수치 반복, 시제, 번역 투, 근거 없는 단정, 표기 혼용, 본문 기호 등을 봅니다.
+- **원문 기반 요약·수정:** 요약본을 학위논문과 대조해 원문에 없는 내용, 주장 범위가 넓어진 문장, 장 사이 중복을 찾고, 요청하면 고칩니다.
+- **조판 점검 (LaTeX):** 그림·표가 잘리거나 여백 밖으로 나가거나 본문과 멀리 떨어진 곳을 찾아, 고칠 tex 줄을 알려 줍니다.
+
+요청하지 않으면 글을 대신 고쳐 쓰지 않습니다. 지원 형식은 `.tex`, `.docx`, `.hwpx`입니다. 한글 `.hwp`는 [다른 이름으로 저장]에서 HWPX로 바꿔 주세요.
+
+## 설치
+
+### Claude Code
+
+```
+/plugin install korean-academic-review --marketplace suden91/korean-academic-review
+```
+
+예전 버전의 Claude Code라면 두 줄로 나눠 실행합니다.
+
+```
+/plugin marketplace add suden91/korean-academic-review
+/plugin install korean-academic-review@suden91-plugins
+```
+
+### claude.ai (웹·데스크톱 앱)
+
+1. 설정의 기능(Capabilities)에서 코드 실행 및 파일 생성을 켭니다.
+2. [`dist/korean-academic-review-skill.zip`](dist/korean-academic-review-skill.zip)을 내려받습니다.
+3. Customize > Skills > 스킬 업로드에서 zip을 그대로 올립니다.
+4. 새 대화에 원고를 첨부하고 "문장 점검해 줘", "학위논문과 대조해서 요약본 고쳐 줘", "조판 점검해 줘"처럼 요청합니다.
+
+### 설치 없이: 점검기.html
+
+[`점검기.html`](점검기.html)을 내려받아 브라우저로 열고 원고 파일을 끌어다 놓으면 됩니다.
+
+- `.tex`만 놓으면 문장 점검을 합니다.
+- PDF, `.log`, `.aux`, `.synctex.gz`도 같이 놓으면 쪽 미리보기와 조판 점검, 고친 tex 내려받기까지 됩니다.
+- 파일은 브라우저 안에서만 읽고 어디에도 올리지 않습니다.
+- 문맥을 봐야 하는 규칙(접속어, 지시어, 근거 없는 단정 등)은 Claude에서만 됩니다.
+
+### ChatGPT
+
+[`GPT용/지침.md`](GPT용/지침.md)를 ChatGPT 프로젝트 지침이나 맞춤형 GPT 지침에 붙여 넣고, [`GPT용/규칙.md`](GPT용/규칙.md)를 파일로 올립니다. 점검기.html의 **목록 복사** 결과를 붙여 넣으면, 기계 점검 결과는 그대로 두고 문맥 규칙만 이어서 봅니다.
+
+## 점검 단위
+
+| 단위 | 언제 | 보는 것 |
+|---|---|---|
+| 구조 | 초고 | 장·절 구성, 장 사이 중복, 초록·서론·결론 일치 |
+| 문단 | 다듬는 중 (기본값) | 문단 흐름, 접속어, 지시어 |
+| 문장 | 제출 직전 | 길이, 꾸밈말, 반복, 시제, 번역 투, 표기, 기호 |
+
+규칙 54개의 목록은 [`references/rules.md`](plugins/korean-academic-review/skills/korean-academic-review/references/rules.md)에 있습니다.
+
+## 검증
+
+- 국문 석사 학위논문 한 편의 수정 버전 51개로, 기계 규칙에 걸린 문장이 실제로 고쳐졌는지 측정했습니다. 부재 주장, 상투적 결론, 표기 혼용, 긴 문장 규칙은 문장 길이를 보정해도 고쳐질 비율이 기준보다 2배 이상 높았습니다.
+- 문맥 규칙은 정답을 모르는 별도 검토자에게 고친 문장 100개와 고치지 않은 문장 100개를 판정하게 했습니다. 보수적 설정에서 정밀도는 0.79, 재현율은 0.11이었습니다.
+- 학위논문 요약본 한 편을 실제로 점검하고 고치면서 원문 대조, 꾸밈말, 반복, 시제, 기호 규칙을 추가했습니다.
+
+원고 한두 편으로 검증한 베타입니다. 다른 분야와 장르의 원고로 써 보신 결과를 이슈로 남겨 주시면 규칙을 다듬는 데 쓰겠습니다.
+
+## 폴더 구성
+
+```
+.claude-plugin/marketplace.json        Claude Code 마켓플레이스
+plugins/korean-academic-review/         플러그인
+  skills/korean-academic-review/
+    SKILL.md                            스킬 지침
+    scripts/                            기계 점검, 조판 점검, 대시보드
+    references/rules.md                 규칙 54개
+dist/korean-academic-review-skill.zip   claude.ai 업로드용 스킬
+점검기.html                              설치 없이 쓰는 점검기
+GPT용/                                   ChatGPT용 지침과 규칙
+examples/                               일부러 문제를 넣은 견본 보고서
+```
+
+## 라이선스
+
+MIT. 일부 규칙은 SNL-UCSB paper-writing-skill(MIT)과 SciWrite(CC BY 4.0)를 참고해 한국어용으로 새로 썼습니다. `점검기.html`에는 Mozilla의 pdf.js(Apache License 2.0)가 들어 있습니다. 자세한 내용은 [`NOTICE`](NOTICE)를 보세요.

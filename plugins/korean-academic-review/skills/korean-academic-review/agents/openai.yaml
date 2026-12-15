@@ -1,0 +1,3 @@
+interface:
+  display_name: "국문 학술 문서 점검"
+  short_description: "국문 논문·보고서의 문장과 LaTeX 그림·표 배치를 점검한다. 글은 고쳐 쓰지 않고 지적만 한다."
