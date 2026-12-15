@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""국문 학술 문서 기계 점검 (베타 0.2)
+"""국문 학술 문서 기계 점검 (베타 0.3)
 
 사용법:
-  python text_check.py 원고.tex [--unit 구조|문단|문장] [--glossary 용어집.csv] [--json]
+  python text_check.py 원고.tex [--unit 구조|문단|문장] [--genre 학술|지원서류] [--glossary 용어집.csv] [--json]
+
+--genre 지원서류: 연구계획 에세이, 자기소개서처럼 지원서에 내는 글. 구체적 수치(K-P02),
+가운뎃점(K-F07)을 지적하고, 출신이 드러나는 정보(K-P01)를 필수로 올린다.
 
 입력: .tex, .docx, .hwpx (바이너리 .hwp는 지원하지 않음. 한글에서 HWPX로 저장)
 출력: 규칙에 걸린 문장 목록 (위치, 규칙, 등급, 걸린 부분). 문장을 고쳐 쓰지는 않는다.
@@ -106,6 +109,24 @@ def split_sents(para):
     return out
 
 
+# 개조식 표지: 줄머리 기호, 명사형 끝맺음("~함", "~음", "~됨", "~임")
+BULLET = re.compile(r'^\s*([○□■◦•▪●◆◇▶]|-\s)')
+NOMEND = re.compile(r'[가-힣](함|음|됨|임)(\([^()]*\))?\.?$')
+
+
+def items_of(para):
+    """문단을 점검 단위 문장으로 나눈다. (문장, 개조식 여부)의 목록.
+    끝맺지 않은 문단도 개조식 항목(줄머리 기호 + 명사형 끝 또는 한글 20자 이상,
+    또는 명사형 끝 + 한글 8자 이상)이면 한 문장으로 본다."""
+    ss = split_sents(para)
+    if ss:
+        return [(s, bool(BULLET.match(s) or NOMEND.search(s))) for s in ss]
+    h = len(re.findall(r'[가-힣]', para))
+    if (BULLET.match(para) and (NOMEND.search(para) or h >= 20)) or (NOMEND.search(para) and h >= 8):
+        return [(para, True)]
+    return []
+
+
 def locate(sent, lines, start, pos):
     """tex 원문에서 문장이 시작하는 줄 번호를 찾는다 (앞에서부터 차례로)."""
     words = [w for w in sent.split() if re.search(r'[가-힣]{2,}', w)][:4]
@@ -139,7 +160,14 @@ RX = [
     ('K-F06', '느낌표', '권장', '문장', r'!'),
     ('K-F07', '본문 기호', '권장', '문장', r'[→⇒←↔⟶※~〜]'),
 ]
+# 지원서류에서만 보는 정규식 규칙
+RX_APP = [
+    ('K-F07', '가운뎃점', '권장', '문장', r'[·ㆍ∙]'),
+]
 RXC = [(a, b, c, d, re.compile(e)) for a, b, c, d, e in RX]
+RXC_APP = [(a, b, c, d, re.compile(e)) for a, b, c, d, e in RX_APP]
+# K-P01: 출신이 드러나는 정보 (블라인드 채용)
+BLIND = re.compile(r'[가-힣]{1,10}(대학교|대학원|대학병원|고등학교)|지도교수|교수님')
 
 # 표기 혼용 (K-T01): 흔한 이형 쌍. 사용자 용어집이 있으면 그것을 우선한다.
 VAR = [('데이터', '자료'), ('모델', '모형'), ('정칙화', '정규화'), ('에포크', '에폭'),
@@ -157,8 +185,10 @@ def kf02(s):
     return None
 
 
-def check(paras, glossary=None):
-    sents = [(pi, s) for pi, p in enumerate(paras) for s in split_sents(p)]
+def check(paras, glossary=None, genre='학술'):
+    app = genre == '지원서류'
+    its = [(pi, s, g) for pi, p in enumerate(paras) for s, g in items_of(p)]
+    sents = [(pi, s) for pi, s, _ in its]
     hits = []
     txt = ' '.join(s for _, s in sents)
     pairs = glossary or VAR
@@ -174,13 +204,14 @@ def check(paras, glossary=None):
             else:
                 minority.append((a, b) if ca < cb else (b, a))
     prev_conn = False
+    rules = RXC + (RXC_APP if app else [])
     for idx, (pi, s) in enumerate(sents):
         n = len(s.split())
         if n > 35:
             hits.append((idx, 'K-S01', '긴 문장', '권장', '문장', f'{n}어절'))
         elif n > 25:
             hits.append((idx, 'K-S01', '긴 문장', '참고', '문장', f'{n}어절'))
-        for rid, name, grade, unit, rx in RXC:
+        for rid, name, grade, unit, rx in rules:
             m = rx.search(s)
             if m:
                 hits.append((idx, rid, name, grade, unit, m.group(0).strip()))
@@ -195,7 +226,12 @@ def check(paras, glossary=None):
         prev_conn = conn
         # K-S19: 한 문장에 수치 3개 이상 (인용 연도는 뺀다)
         nums = re.findall(r'\d+\.\d+|\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?%', re.sub(r'(?<!\d)(19|20)\d{2}\)', ')', s))
-        if len(nums) >= 3:
+        if app:
+            # K-P02: 지원서류에는 구체적 수치를 쓰지 않는다 (연도는 뺀다)
+            nn = re.findall(r'\d+(?:[.,]\d+)*%?', re.sub(r'(?<!\d)(19|20)\d{2}(?!\d)', '', s))
+            if nn:
+                hits.append((idx, 'K-P02', '구체적 수치', '권장', '문단', f'수치 {len(nn)}개'))
+        elif len(nums) >= 3:
             hits.append((idx, 'K-S19', '수치 밀도', '권장', '문장', f'수치 {len(nums)}개'))
         for mino, major in minority:
             if mino in s:
@@ -207,6 +243,29 @@ def check(paras, glossary=None):
             seen[(pi, name)] += 1
             if seen[(pi, name)] == 3:
                 hits.append((idx, 'K-S19', '이름 반복', '권장', '문장', f'"{name}" 같은 문단 3회째'))
+    # K-S20: 같은 문말이 한 문단에서 3문장 연속 (끝 한글 4자로 비교)
+    prev, run = None, 0
+    for idx, (pi, s) in enumerate(sents):
+        tail = ''.join(re.findall(r'[가-힣]', re.sub(r'(\([^()]*\))?\.?$', '', s)))[-4:]
+        key = (pi, tail) if len(tail) == 4 else None
+        run = run + 1 if key and key == prev else 1
+        prev = key
+        if run == 3:
+            hits.append((idx, 'K-S20', '문말 반복', '참고', '문단', f'"…{tail}" 3문장 연속'))
+    # K-F08: 서술식 글에 섞인 개조식 표지. 절반 넘게 개조식이면 문서 전체에 한 번만 알린다
+    gi = [idx for idx, (_, _, g) in enumerate(its) if g]
+    if gi and len(gi) * 2 > len(its):
+        hits.append((gi[0], 'K-F08', '개조식 문서', '참고', '문단', f'{len(its)}문장 중 {len(gi)}개가 개조식'))
+    else:
+        for idx in gi:
+            s = sents[idx][1]
+            m = BULLET.match(s) or NOMEND.search(s)
+            hits.append((idx, 'K-F08', '개조식 표지', '권장', '문단', m.group(0).strip()))
+    # K-P01: 출신이 드러나는 정보 (지원서류는 필수, 그 밖에는 블라인드 제출 대비 참고)
+    for idx, (pi, s) in enumerate(sents):
+        m = BLIND.search(s)
+        if m:
+            hits.append((idx, 'K-P01', '출신 정보(블라인드)', '필수' if app else '참고', '서류', m.group(0)))
     # K-C08: 같은 문단에 "본 연구에서는" 2회 이상
     per = defaultdict(int)
     for idx, (pi, s) in enumerate(sents):
@@ -224,6 +283,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('file')
     ap.add_argument('--unit', default='문단', choices=['구조', '문단', '문장'])
+    ap.add_argument('--genre', default='학술', choices=['학술', '지원서류'])
     ap.add_argument('--glossary', help='CSV: 표준,이형 (머리줄 없이 한 줄에 한 쌍)')
     ap.add_argument('--json', action='store_true')
     a = ap.parse_args()
@@ -242,13 +302,13 @@ def main():
     gl = None
     if a.glossary:
         gl = [tuple(r[:2]) for r in csv.reader(open(a.glossary, encoding='utf-8-sig')) if len(r) >= 2 and r[0].strip()]
-    sents, hits = check(paras, gl)
+    sents, hits = check(paras, gl, a.genre)
     sel = UNIT_ORDER[a.unit]
     shown, counted = [], defaultdict(int)
     for h in hits:
         idx, rid, name, grade, unit, frag = h
         u = UNIT_ORDER.get(unit)
-        if unit == '용어' or u is None or u <= sel:
+        if unit in ('용어', '서류') or u is None or u <= sel:
             shown.append(h)
         elif grade == '필수':
             counted[unit] += 1          # 고른 단위보다 아래 단위의 필수 오류는 개수만
@@ -262,12 +322,12 @@ def main():
         else:
             loc[idx] = f'{pi + 1}문단'
     if a.json:
-        print(json.dumps({'문장 수': len(sents),
+        print(json.dumps({'문장 수': len(sents), '문서 종류': a.genre,
                           '지적': [{'위치': loc[i], '규칙': r, '이름': n, '등급': g, '단위': u, '걸린 부분': fr,
                                    '문장': sents[i][1][:80]} for i, r, n, g, u, fr in shown],
                           '아래 단위 필수 오류 수': dict(counted)}, ensure_ascii=False, indent=1))
         return
-    print(f'# 기계 점검 결과 ({a.unit} 단위까지, 문장 {len(sents)}개)\n')
+    print(f'# 기계 점검 결과 ({a.genre}, {a.unit} 단위까지, 문장 {len(sents)}개)\n')
     order = {'필수': 0, '권장': 1, '참고': 2}
     if not shown:
         print('걸린 문장이 없습니다.')

@@ -152,6 +152,10 @@ body.ready.dragging #dropveil{display:flex}
       <button data-unit="문단" aria-pressed="true">문단</button>
       <button data-unit="문장" aria-pressed="false">문장</button>
     </div>
+    <div class="seg" role="group" aria-label="문서 종류" id="genreSeg" title="지원서류: 연구계획 에세이, 자기소개서처럼 지원서에 내는 글">
+      <button data-genre="학술" aria-pressed="true">학술 문서</button>
+      <button data-genre="지원서류" aria-pressed="false">지원서류</button>
+    </div>
     <div class="seg" role="group" aria-label="종류" id="catSeg">
       <button data-cat="전체" aria-pressed="true">전체</button>
       <button data-cat="조판" aria-pressed="false">조판</button>
@@ -194,7 +198,7 @@ body.ready.dragging #dropveil{display:flex}
 
 /* ================================================================ 파일 모으기 */
 const F = {};   // tex, pdf(ArrayBuffer), log, aux, synctex(text), docx/hwpx(ArrayBuffer), glossary(text), names
-const S = {unit:'문단', cat:'전체', grades:new Set(['필수','권장','참고']), sel:null, R:null};
+const S = {unit:'문단', genre:'학술', cat:'전체', grades:new Set(['필수','권장','참고']), sel:null, R:null};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => s.replace(/\s+/g, '');
@@ -285,6 +289,17 @@ function splitSents(p){
   }
   return out;
 }
+// 개조식 표지: 줄머리 기호, 명사형 끝맺음("~함", "~음", "~됨", "~임")
+const BULLET = /^\s*([○□■◦•▪●◆◇▶]|-\s)/, NOMEND = /[가-힣](함|음|됨|임)(\([^()]*\))?\.?$/;
+const hangul = t => (t.match(/[가-힣]/g) || []).length;
+// 문단을 점검 단위 문장으로: [문장, 개조식 여부]. 끝맺지 않은 개조식 항목도 한 문장으로 본다
+function itemsOf(p){
+  const ss = splitSents(p);
+  if (ss.length) return ss.map(s => [s, BULLET.test(s) || NOMEND.test(s)]);
+  const h = hangul(p);
+  if ((BULLET.test(p) && (NOMEND.test(p) || h >= 20)) || (NOMEND.test(p) && h >= 8)) return [[p, true]];
+  return [];
+}
 function locate(sent, lines, start, pos){
   const words = sent.split(/\s+/).filter(w => /[가-힣]{2,}/.test(w)).slice(0, 4);
   for (let k = 0; k < words.length - 1; k++){
@@ -312,6 +327,8 @@ const RX = [
   ['K-F06','느낌표','권장','문장',/!/],
   ['K-F07','본문 기호','권장','문장',/[→⇒←↔⟶※~〜]/],
 ];
+const RX_APP = [['K-F07','가운뎃점','권장','문장',/[·ㆍ∙]/]];   // 지원서류에서만
+const BLIND = /[가-힣]{1,10}(대학교|대학원|대학병원|고등학교)|지도교수|교수님/;   // K-P01
 const VAR = [['데이터','자료'],['모델','모형'],['정칙화','정규화'],['에포크','에폭'],['퍼텐셜','포텐셜'],['메시지','메세지'],['파라미터','매개변수'],['파라메터','파라미터'],['알고리듬','알고리즘'],['시뮬레이션','모의실험'],['그래프','그라프'],['센서','감지기']];
 const BATCHIM = {'0':1,'1':1,'2':0,'3':1,'4':0,'5':0,'6':1,'7':1,'8':1,'9':0};
 function kf02(s){
@@ -322,8 +339,11 @@ function kf02(s){
   return null;
 }
 const count = (t, w) => t.split(w).length - 1;
-function check(paras, glossary){
-  const sents = []; paras.forEach((p, pi) => splitSents(p).forEach(s => sents.push([pi, s])));
+function check(paras, glossary, genre){
+  const app = genre === '지원서류';
+  const its = []; paras.forEach((p, pi) => itemsOf(p).forEach(([s, g]) => its.push([pi, s, g])));
+  const sents = its.map(([pi, s]) => [pi, s]);
+  const rules = app ? RX.concat(RX_APP) : RX;
   const hits = [], txt = sents.map(x => x[1]).join(' ');
   const pairs = glossary || VAR, minority = [];
   for (const [a, b] of pairs){
@@ -336,20 +356,38 @@ function check(paras, glossary){
     const n = s.split(/\s+/).length;
     if (n > 35) hits.push([idx,'K-S01','긴 문장','권장','문장',n + '어절']);
     else if (n > 25) hits.push([idx,'K-S01','긴 문장','참고','문장',n + '어절']);
-    for (const [rid, name, grade, unit, rx] of RX){ const m = s.match(rx); if (m) hits.push([idx, rid, name, grade, unit, m[0].trim()]); }
+    for (const [rid, name, grade, unit, rx] of rules){ const m = s.match(rx); if (m) hits.push([idx, rid, name, grade, unit, m[0].trim()]); }
     if ((s.match(/적(인|으로)/g) || []).length >= 3) hits.push([idx,'K-S14','~적 남용','참고','문장','~적 3회 이상']);
     const k = kf02(s); if (k) hits.push([idx,'K-F02','숫자 뒤 조사','필수','문장',k]);
     const conn = /^(또한|더불어|나아가|아울러)/.test(s);
     if (conn && prevConn) hits.push([idx,'K-S12','문두 접속어 연속','참고','문단',s.split(/\s+/)[0]]);
     prevConn = conn;
     const nums = s.replace(/(?<!\d)(19|20)\d{2}\)/g, ')').match(/\d+\.\d+|\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?%/g) || [];
-    if (nums.length >= 3) hits.push([idx,'K-S19','수치 밀도','권장','문장','수치 ' + nums.length + '개']);
+    if (app){
+      const nn = s.replace(/(?<!\d)(19|20)\d{2}(?!\d)/g, '').match(/\d+(?:[.,]\d+)*%?/g) || [];   // K-P02, 연도 제외
+      if (nn.length) hits.push([idx,'K-P02','구체적 수치','권장','문단','수치 ' + nn.length + '개']);
+    } else if (nums.length >= 3) hits.push([idx,'K-S19','수치 밀도','권장','문장','수치 ' + nums.length + '개']);
     for (const nm of s.match(/(?<![A-Za-z0-9-])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+(?![A-Za-z0-9-])/g) || []){
       const key = pi + '|' + nm; seenName[key] = (seenName[key] || 0) + 1;
       if (seenName[key] === 3) hits.push([idx,'K-S19','이름 반복','권장','문장',`"${nm}" 같은 문단 3회째`]);
     }
     for (const [mino, major] of minority) if (s.includes(mino))
       hits.push([idx,'K-T01','표기 혼용','필수','용어', count(txt, mino) === count(txt, major) ? `"${mino}" / "${major}" 같은 수로 섞임` : `"${mino}" (문서 다수: "${major}")`]);
+  });
+  // K-S20: 같은 문말(끝 한글 4자)이 한 문단에서 3문장 연속
+  let prev = null, run = 0;
+  sents.forEach(([pi, s], idx) => {
+    const tail = (s.replace(/(\([^()]*\))?\.?$/, '').match(/[가-힣]/g) || []).join('').slice(-4);
+    const key = tail.length === 4 ? pi + '|' + tail : null;
+    run = key && key === prev ? run + 1 : 1; prev = key;
+    if (run === 3) hits.push([idx,'K-S20','문말 반복','참고','문단',`"…${tail}" 3문장 연속`]);
+  });
+  // K-F08: 서술식 글에 섞인 개조식 표지. 절반 넘게 개조식이면 한 번만 알린다
+  const gi = its.map((x, i) => x[2] ? i : -1).filter(i => i >= 0);
+  if (gi.length && gi.length * 2 > its.length) hits.push([gi[0],'K-F08','개조식 문서','참고','문단',`${its.length}문장 중 ${gi.length}개가 개조식`]);
+  else for (const i of gi){ const s = sents[i][1], m = s.match(BULLET) || s.match(NOMEND); hits.push([i,'K-F08','개조식 표지','권장','문단',m[0].trim()]); }
+  sents.forEach(([pi, s], idx) => { const m = s.match(BLIND); if (m) hits.push([idx,'K-P01','출신 정보(블라인드)', app ? '필수' : '참고','서류',m[0]]); });
+  sents.forEach(([pi, s], idx) => {
     if (s.includes('본 연구에서는')){ per[pi] = (per[pi] || 0) + 1; if (per[pi] === 2) hits.push([idx,'K-C08','"본 연구에서는" 반복','참고','문단','같은 문단 2회째']); }
   });
   return {sents, hits};
@@ -596,7 +634,7 @@ async function run(rerender){
     else if (F.doc){ const xs = await unzip(F.doc); paras = F.docKind === 'docx' ? xmlParas(xs['word/document.xml'] || '', 'w:p', 'w:t') : Object.keys(xs).sort().flatMap(k => xmlParas(xs[k], 'hp:p', 'hp:t')); }
     let gl = null;
     if (F.glossary) gl = F.glossary.replace(/^\uFEFF/, '').split(/\r?\n/).map(r => r.split(',').map(x => x.trim())).filter(r => r.length >= 2 && r[0]);
-    const {sents, hits} = check(paras, gl);
+    const {sents, hits} = check(paras, gl, S.genre);
     let P = null;
     if (F.pdf){ if (!S.pdfCache || S.pdfCache.buf !== F.pdf){ S.pdfCache = {buf: F.pdf, ...(await readPdf(F.pdf))}; } P = S.pdfCache.pages; }
     const lay = (F.tex || F.pdf) ? layoutCheck(lines, P) : {issues: [], textBox: null};
@@ -616,7 +654,7 @@ async function run(rerender){
     }
     for (const [i, rid, nm, grade, unit, frag] of hits.slice().sort((a, b) => order[a[3]] - order[b[3]] || a[0] - b[0])){
       const u = U[unit];
-      if (!(unit === '용어' || u === undefined || u <= sel)){ if (grade === '필수') below[unit] = (below[unit] || 0) + 1; continue; }
+      if (!(unit === '용어' || unit === '서류' || u === undefined || u <= sel)){ if (grade === '필수') below[unit] = (below[unit] || 0) + 1; continue; }
       const pl = pdfloc[i];
       const key = rid === 'K-T01' ? (frag.match(/"([^"]+)"/) || [])[1] : (rid !== 'K-S01' ? frag : null);
       const fb = key && pl ? findFrag(key, P, pl) : null;
@@ -775,7 +813,7 @@ function downloadFixed(){
 
 function listText(){
   const R = S.R, v = R.items;
-  const head = `[점검기 기계 점검 결과] 파일: ${R.name}, 단위: ${S.unit}, 문장 ${R.nsent}개${R.P ? ', ' + R.P.length + '쪽' : ''}\n` +
+  const head = `[점검기 기계 점검 결과] 파일: ${R.name}, 문서 종류: ${S.genre}, 단위: ${S.unit}, 문장 ${R.nsent}개${R.P ? ', ' + R.P.length + '쪽' : ''}\n` +
     `아래 항목은 다시 세지 말고, 지침에 따라 문맥 규칙(AI 규칙)을 이어서 점검해 주세요. 원고는 함께 첨부합니다.\n`;
   const body = v.map(it => `${it.n}. [${it.cat}/${it.grade}] ${it.title} (${it.where || '위치 미상'})` +
     (it.detail ? ` ${it.detail}` : '') + (it.frag ? ` 걸린 부분: "${it.frag}"` : '') + (it.sent ? ` 문장: "${it.sent.slice(0, 40)}…"` : '') +
@@ -800,6 +838,7 @@ addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.b
 addEventListener('dragleave', e => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); });
+document.querySelectorAll('#genreSeg button').forEach(b => b.onclick = () => { S.genre = b.dataset.genre; document.querySelectorAll('#genreSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); run(true); });
 document.querySelectorAll('#unitSeg button').forEach(b => b.onclick = () => { S.unit = b.dataset.unit; document.querySelectorAll('#unitSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); run(true); });
 document.querySelectorAll('#catSeg button').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; document.querySelectorAll('#catSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); renderPages(); });
 document.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => { const g = b.dataset.grade; S.grades.has(g) ? S.grades.delete(g) : S.grades.add(g); b.setAttribute('aria-pressed', S.grades.has(g)); renderList(); renderPages(); });
