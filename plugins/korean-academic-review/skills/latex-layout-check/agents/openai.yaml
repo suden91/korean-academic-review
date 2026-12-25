@@ -1,0 +1,3 @@
+interface:
+  display_name: "LaTeX 조판 점검"
+  short_description: "LaTeX 그림·표가 잘리거나 넘치는 곳을 찾아 tex 수정안을 낸다."

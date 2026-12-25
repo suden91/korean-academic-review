@@ -7,7 +7,7 @@
 --mode 다듬기 (기본): 같은 글을 고친 경우. 수치와 인용이 하나라도 바뀌면 필수로 알린다.
 --mode 요약: 긴 원문(학위논문 등)에서 요약본을 만든 경우. 빠진 수치는 괜찮고, 원문에 없는 수치와 인용만 필수로 알린다.
 
-입력: .tex, .docx, .hwpx, .txt (원문과 고친 글의 형식이 달라도 된다)
+입력: .tex, .docx, .hwpx, .txt, 한영 짝 파일 .json (국문과 영문 모두. 원문과 고친 글의 형식이 달라도 된다)
 
 낱말과 숫자만 비교한다. 주장의 뜻, 범위, 뉘앙스가 바뀌었는지(K-A09)는 판정하지 못하므로
 통과해도 Claude나 사용자가 문장마다 읽어야 한다. 글을 고치지는 않는다.
@@ -17,12 +17,18 @@ from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import text_check as tc
+from en_text import content_en, is_ko, split_en
 
 KEEP = 0.7            # 다듬기: 원문 내용어가 남아 있어야 하는 비율
 LENGTH = (0.7, 1.4)   # 다듬기: 글자 수 비율의 범위
 SUPPORT = 0.5         # 요약: 문장의 내용어가 원문에 있어야 하는 비율
 STRONG = ['매우', '크게', '상당히', '뚜렷', '현저', '획기적', '혁신적', '탁월', '압도적', '완벽', '바람직', '반드시',
           '최초', '유일', '입증', '증명', '확실', '항상', '언제나', '그대로 적용', '널리']
+
+STRONG_EN = ['very', 'highly', 'significantly', 'dramatically', 'drastically', 'remarkably', 'substantially', 'clearly', 'obviously', 'undoubtedly', 'completely',
+             'always', 'never', 'novel', 'unprecedented', 'superior', 'prove', 'proves', 'proved', 'demonstrate', 'demonstrates', 'demonstrated', 'guarantee', 'guarantees',
+             'optimal', 'best', 'first', 'only', 'must', 'ensure', 'ensures']
+EN_NUM = dict(zip('one two three four five six seven eight nine ten eleven twelve'.split(), range(1, 13)))
 
 
 def load(path):
@@ -43,6 +49,10 @@ def load(path):
         t = re.sub(r'\\(multicolumn|multirow)\{[^{}]*\}\{[^{}]*\}|\\begin\{(tabular|tabularx|minipage|array)\*?\}(\[[^\]]*\])?(\{[^{}]*\}){1,2}|\\resizebox\{[^{}]*\}\{[^{}]*\}', ' ', t)
         t = re.sub(r'\d+(\.\d+)?\s*(\\(line|text|column)width|\\textheight|\\baselineskip|(pt|em|ex|mm|cm)\b)', ' ', t)
         return paras, t.replace('\\%', '%').replace('{,}', ',')
+    if f.endswith('.json'):      # 한영 짝 파일은 영문을 대조한다
+        with open(path, encoding='utf-8-sig') as h:
+            paras = [' '.join(s['en'] for s in p) for p in json.load(h)['paragraphs']]
+        return paras, '\n'.join(paras)
     read = {'.docx': tc.read_docx, '.hwpx': tc.read_hwpx, '.txt': tc.read_txt}.get(os.path.splitext(f)[1])
     if not read:
         sys.exit('지원 형식: .tex, .docx, .hwpx, .txt (.hwp는 한글에서 HWPX로 저장)')
@@ -90,7 +100,7 @@ def facts(t):
     t = re.sub(r'(?<![가-힣A-Za-z])' + NAME + r'(?:\s*(?:등|외|et al\.?|(?:와|과|and|&)\s*[A-Z가-힣][A-Za-z가-힣-]*))*\s*\((' + YEAR + r')\)', inline, t)
     nums = Counter()
     for m in re.finditer(r'\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?', t):
-        pct = re.match(r'\s*(%|퍼센트|프로(?![가-힣]))', t[m.end():])
+        pct = re.match(r'\s*(%|퍼센트|프로(?![가-힣])|per ?cent\b)', t[m.end():])
         nums[m.group(0).replace(',', '') + ('%' if pct else '')] += 1
     return nums, cites
 
@@ -112,18 +122,33 @@ def names(t):
     return {w.lower(): w for w in re.findall(r'(?<![A-Za-z\\])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*', t) if len(w) > 1}
 
 
+def names_en(t):
+    """영문 글에서는 이름과 약어로 보이는 것만: 문장 첫머리가 아닌 대문자 낱말, 대문자가 둘 이상인 낱말"""
+    t = re.sub(r'\\[a-zA-Z]+(?:\{[^}]*\})?|\$[^$]*\$', ' ', t)
+    out = {}
+    for s in split_en(t):
+        for m in re.finditer(r'[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*', s):
+            w = m.group(0)
+            if len(w) > 1 and (len(re.findall('[A-Z]', w)) > 1 or w[0].isupper() and m.start() > 1):
+                out[w.lower()] = w
+    return out
+
+
 def sentences(paras):
+    if not is_ko(' '.join(paras)):
+        return [s for p in paras for s in split_en(p)]
     return [s for p in paras for s, _ in tc.items_of(p)]
 
 
 def kept(old, new):
-    a, b = Counter(tc.content_words(old)), Counter(tc.content_words(new))
+    f = tc.content_words if is_ko(old) else content_en
+    a, b = Counter(f(old)), Counter(f(new))
     return sum((a & b).values()) / max(1, sum(a.values()))
 
 
 def support(sent, source):
     """문장의 내용어 가운데 원문에 나오는 비율 (내용어가 다섯 개보다 적으면 None)"""
-    w = set(tc.content_words(sent))
+    w = set(tc.content_words(sent) if is_ko(sent) else content_en(sent))
     return sum(x in source for x in w) / len(w) if len(w) >= 5 else None
 
 
@@ -141,6 +166,12 @@ def compare(old, new, mode='다듬기', genre='학술'):
     else:
         plus, minus = Counter({k: v for k, v in nn.items() if k not in no}), Counter()
         gone, extra = Counter(), Counter({k: v for k, v in cn.items() if k not in co})
+    ko = is_ko(' '.join(po))
+    if polish and not ko:        # 3을 three로 쓰는 것은 바뀐 것이 아니다
+        word = lambda t: Counter(EN_NUM[w] for w in re.findall(r'[a-z]+', t.lower()) if w in EN_NUM)
+        wo, wn = word(to), word(tn)
+        minus = Counter({k: v for k, v in minus.items() if not (k.isdigit() and int(k) in (wn - wo))})
+        plus = Counter({k: v for k, v in plus.items() if not (k.isdigit() and int(k) in (wo - wn))})
     for k in list(plus):
         r = rounded_from(k, minus if polish else no)
         if r:
@@ -171,13 +202,15 @@ def compare(old, new, mode='다듬기', genre='학술'):
             add('권장', '수치 순서가 바뀜(짝 확인)', s[:40])
 
     bo, bn = ' '.join(po), ' '.join(pn)
-    a, b = names(to), names(tn)
+    a, b = (names(to), names(tn)) if ko else (names_en(to), names_en(tn))
+    a.update({w.lower(): w for w in re.findall(r'[A-Za-z][\w-]*', to)} if not ko else {})
     new_names = [b[k] for k in sorted(b) if k not in a]
     if new_names:
         add('권장', '원문에 없는 영문 이름', ', '.join(new_names[:15]) + (f' 외 {len(new_names) - 15}개' if len(new_names) > 15 else ''))
-    st = [w for w in STRONG if (bn.count(w) > bo.count(w) if polish else w in bn and w not in bo)]
+    num = (lambda w, t: t.count(w)) if ko else (lambda w, t: len(re.findall(r'\b' + w + r'\b', t.lower())))
+    st = [w for w in (STRONG if ko else STRONG_EN) if (num(w, bn) > num(w, bo) if polish else num(w, bn) and not num(w, bo))]
     if st:
-        add('권장', '새로 들어온 강한 표현(K-S13, K-A09)', ', '.join(st))
+        add('권장', '새로 들어온 강한 표현' + ('(K-S13, K-A09)' if ko else '(E-04)'), ', '.join(st))
 
     ratio = len(bn) / max(1, len(bo))
     keep = kept(bo, bn)
@@ -190,7 +223,13 @@ def compare(old, new, mode='다듬기', genre='학술'):
     for s in sn:
         v = support(s, source)
         if v is not None and v < SUPPORT:
-            add('권장', '원문에 근거가 적은 문장(K-A10 후보)', f'내용어의 {v:.0%}만 원문에 있음: {s[:40]}')
+            add('권장', '원문에 근거가 적은 문장' + ('(K-A10 후보)' if ko else '(E-02 후보)'), f'내용어의 {v:.0%}만 원문에 있음: {s[:40]}')
+
+    if not ko:
+        order = {'필수': 0, '권장': 1, '참고': 2}
+        out.sort(key=lambda x: order[x['등급']])
+        verdict = '되돌리거나 다시 고칠 것' if any(x['등급'] == '필수' for x in out) else ('확인할 곳 있음' if out else '걸린 것 없음')
+        return {'판정': verdict, '방식': mode, '지적': out, '요약': {'글자 수': [len(bo), len(bn)], '내용어 유지율': round(keep, 2)}}
 
     # 규칙 지적 수의 변화: 고친 뒤 늘어난 규칙만 알린다
     def tally(p):
@@ -231,7 +270,7 @@ def main():
         for x in r['지적']:
             print(f"| {x['등급']} | {x['항목']} | {x['내용'].replace('|', '/')} |")
     print(f"\n글자 수 {q['글자 수'][0]}자에서 {q['글자 수'][1]}자로, 내용어 유지율 {q['내용어 유지율']:.0%}")
-    for g in ('필수', '권장'):
+    for g in ('필수', '권장') if '100문장당 필수' in q else ():
         print(f"100문장당 {g} 지적 {q['100문장당 ' + g][0]}건에서 {q['100문장당 ' + g][1]}건으로")
     print('\n낱말과 숫자만 비교한 결과입니다. 뜻과 주장 범위(K-A09)는 문장마다 읽어서 확인해야 합니다.')
 

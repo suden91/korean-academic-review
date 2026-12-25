@@ -1,0 +1,11 @@
+Clinical time series are now collected in most intensive care units. They are used to predict mortality, length of stay, and the need for intervention. Such data are often irregular, and many values are never measured. The reason a value is missing is often related to the state of the patient.
+
+Many approaches have been proposed to handle missing values in time series. Early work filled the gaps with the mean or the last observed value [1, 2]. More recent studies have used recurrent networks that impute values during training [3, 4]. Other work has modeled the time between observations directly [5].
+
+However, these methods treat missingness as noise to be removed. They cannot use the fact that a test was not ordered. It is also unclear how errors made during imputation affect the final prediction.
+
+In this paper, we propose a two-stage method that first learns when a value is likely to be missing and then predicts the outcome. We train both stages jointly with a shared recurrent encoder.
+
+We evaluated the method on two public datasets. It improved the area under the curve from 0.84 to 0.87 on the first dataset. The gain was larger when more than 60% of the values were missing.
+
+The rest of this paper is organized as follows. Section 2 reviews related work. Section 3 describes the method, and Section 4 reports the experiments.
