@@ -4,7 +4,7 @@
   python tools/build.py           복사하고 zip을 만든다
   python tools/build.py --check   복사본과 zip이 원본과 같은지만 본다 (다르면 1로 끝난다)
 
-공용 파일의 원본은 korean-academic-review 스킬에 있다. 다른 스킬의 복사본은 직접 고치지 않는다.
+공용 파일의 원본은 korean-academic-review 스킬에 있다. 영문 모형(flow_en.npz)과 en_check.py는 bilingual-paper-writing에만 있다. 다른 스킬의 복사본은 직접 고치지 않는다.
 zip을 하나만 올려도 동작해야 하므로 스킬마다 필요한 파일을 모두 넣는다.
 """
 import os, shutil, sys, zipfile
@@ -13,7 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS = os.path.join(ROOT, 'plugins', 'korean-academic-review', 'skills')
 SOURCE = 'korean-academic-review'
 SHARED = {
-    'bilingual-paper-writing': ['scripts/text_check.py', 'scripts/compare_check.py', 'scripts/flow_check.py', 'models/flow_ko.npz', 'models/flow_en.npz'],
+    'bilingual-paper-writing': ['scripts/text_check.py', 'scripts/compare_check.py', 'scripts/en_text.py', 'scripts/flow_check.py',
+                                'scripts/revise_check.py', 'models/flow_ko.npz'],
     'latex-layout-check': ['scripts/text_check.py'],
 }
 
