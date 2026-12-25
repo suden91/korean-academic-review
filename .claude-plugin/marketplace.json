@@ -8,7 +8,7 @@
     {
       "name": "korean-academic-review",
       "source": "./plugins/korean-academic-review",
-      "description": "국문 학술 문서(학위논문, 요약본, 학술지 원고, 보고서)의 문장·문단·구조 점검, 원문 대조, LaTeX 그림·표 배치 점검"
+      "description": "국문 학술 문서(학위논문, 요약본, 학술지 원고, 보고서)의 문장·문단·구조 점검, 원문 대조, 한영 연동 작성, LaTeX 그림·표 배치 점검"
     }
   ]
 }

@@ -1,0 +1,67 @@
+{
+ "terms": [
+  {
+   "ko": "결측",
+   "en": [
+    "missing",
+    "missingness"
+   ]
+  },
+  {
+   "ko": "순환",
+   "en": "recurrent"
+  },
+  {
+   "ko": "예후",
+   "en": "outcome"
+  }
+ ],
+ "paragraphs": [
+  [
+   {
+    "en": "Clinical time series are collected in most intensive care units and are used to predict patient outcomes.",
+    "ko": "대부분의 중환자실에서 임상 시계열을 수집하며, 이를 환자의 예후를 예측하는 데 쓴다."
+   },
+   {
+    "en": "Many of these values are missing, and the reason is often related to the state of the patient.",
+    "ko": "이 값의 상당수는 결측이며, 그 이유는 환자의 상태와 관련된 경우가 많다."
+   },
+   {
+    "en": "Earlier studies filled the gaps with the mean or the last observed value [1, 2].",
+    "ko": "초기 연구는 빈 곳을 평균이나 마지막 관측값으로 채웠다 [1, 2]."
+   },
+   {
+    "en": "These methods treat missingness as noise to be removed.",
+    "ko": "이러한 방법은 결측을 없애야 할 잡음으로 다룬다."
+   }
+  ],
+  [
+   {
+    "en": "We propose a two-stage method that first estimates when a value is likely to be missing and then predicts the outcome.",
+    "ko": "본 연구에서는 값이 언제 결측될지를 먼저 추정한 다음 예후를 예측하는 2단계 방법을 제안한다."
+   },
+   {
+    "en": "The two stages share a recurrent encoder and are trained jointly.",
+    "ko": "두 단계는 순환 인코더를 공유하며 함께 학습된다."
+   },
+   {
+    "en": "The method can be attached to any recurrent model.",
+    "ko": "이 방법은 어떤 순환 모형에도 붙일 수 있다."
+   }
+  ],
+  [
+   {
+    "en": "On two public datasets, the method improved the area under the curve from 0.84 to 0.87.",
+    "ko": "공개 자료 두 개에서 이 방법은 곡선 아래 면적을 0.84에서 0.87로 높였다."
+   },
+   {
+    "en": "The gain was larger when more than 60% of the values were missing.",
+    "ko": "값의 60% 넘게 결측일 때 향상 폭이 더 컸다."
+   },
+   {
+    "en": "This result shows that missingness carries information about the patient.",
+    "ko": "이 결과는 결측이 환자에 관한 정보를 담고 있음을 보여 준다."
+   }
+  ]
+ ]
+}
