@@ -1,6 +1,6 @@
 import copy, json, os, sys, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'plugins/korean-academic-review/skills/korean-academic-review/scripts'))
+sys.path.insert(0, os.path.join(ROOT, 'plugins/korean-academic-review/skills/bilingual-paper-writing/scripts'))
 import bilingual as b
 EX = os.path.join(ROOT, 'examples/bilingual/')
 PAIR = json.load(open(EX + '서론_한영.json', encoding='utf-8'))

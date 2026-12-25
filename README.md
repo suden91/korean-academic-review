@@ -1,8 +1,14 @@
-# 국문 학술 문서 점검 (베타 0.8)
+# 국문 학술 문서 점검 (베타 0.9)
 
 > 소개 글: [국문 논문과 자기소개서를 점검해 주는 도구를 만들었습니다(베타)](https://velog.io/@suden91/%EA%B5%AD%EB%AC%B8-%EB%85%BC%EB%AC%B8%EA%B3%BC-%EC%9E%90%EA%B8%B0%EC%86%8C%EA%B0%9C%EC%84%9C%EB%A5%BC-%EC%A0%90%EA%B2%80%ED%95%B4-%EC%A3%BC%EB%8A%94-%EB%8F%84%EA%B5%AC%EB%A5%BC-%EB%A7%8C%EB%93%A4%EC%97%88%EC%8A%B5%EB%8B%88%EB%8B%A4%EB%B2%A0%ED%83%80)
 
-국문 학위논문, 학위논문 요약본, 학술지 원고, 실험·연구 보고서를 점검하는 Claude 스킬(플러그인)입니다.
+국문 학위논문, 학위논문 요약본, 학술지 원고, 실험·연구 보고서를 점검하는 Claude 플러그인입니다. 스킬 세 개가 들어 있고, 하고 싶은 일을 말하면 맞는 스킬이 쓰입니다.
+
+| 스킬 | 하는 일 | 이렇게 말합니다 |
+|---|---|---|
+| `korean-academic-review` | 국문 점검·수정, 흐름 진단, 지원서류 | "문장 점검해 줘", "자기소개서 봐 줘" |
+| `bilingual-paper-writing` | 영문 작성, 한국어 편집을 영문에 반영 | "이 메모로 영문 서론 써 줘" |
+| `latex-layout-check` | LaTeX 그림·표 배치 점검 | "그림이 여백 밖으로 나가" |
 
 - **점검:** 구조·문단·문장 단위로 문제를 지적합니다. 긴 문장과 꾸밈말, 모델명·수치 반복, 시제, 번역 투, 근거 없는 단정, 표기 혼용, 본문 기호 등을 봅니다.
 - **원문 기반 요약·수정:** 요약본을 학위논문과 대조해 원문에 없는 내용, 주장 범위가 넓어진 문장, 장 사이 중복을 찾고, 요청하면 고칩니다. 고친 뒤에는 스크립트가 수치와 인용이 원문과 같은지 대조합니다.
@@ -32,7 +38,7 @@
 ### claude.ai (웹·데스크톱 앱)
 
 1. 설정의 기능(Capabilities)에서 코드 실행 및 파일 생성을 켭니다.
-2. [`dist/korean-academic-review-skill.zip`](dist/korean-academic-review-skill.zip)을 내려받습니다.
+2. 필요한 zip을 내려받습니다: [국문 점검·수정](dist/korean-academic-review-skill.zip), [한영 연동 작성](dist/bilingual-paper-writing-skill.zip), [LaTeX 조판 점검](dist/latex-layout-check-skill.zip). 하나만 올려도 동작합니다.
 3. Customize > Skills > 스킬 업로드에서 zip을 그대로 올립니다.
 4. 새 대화에 원고를 첨부하고 "문장 점검해 줘", "학위논문과 대조해서 요약본 고쳐 줘", "조판 점검해 줘"처럼 요청합니다.
 
@@ -84,20 +90,20 @@
 
 ```
 .claude-plugin/marketplace.json        Claude Code 마켓플레이스
-plugins/korean-academic-review/         플러그인
-  skills/korean-academic-review/
-    SKILL.md                            스킬 지침
-    scripts/                            기계 점검, 원문 대조, 한영 연동, 흐름 진단, 조판 점검, 대시보드
-    models/                             국문과 영문 흐름 진단 모형
-    references/rules.md                 규칙 69개
-    references/english.md               영문 작성과 한영 연동 지침
-dist/korean-academic-review-skill.zip   claude.ai 업로드용 스킬
+plugins/korean-academic-review/         플러그인 (스킬 세 개)
+  skills/korean-academic-review/        국문 점검·수정, 지원서류
+  skills/bilingual-paper-writing/       영문 작성과 한영 연동
+  skills/latex-layout-check/            LaTeX 조판 점검, 대시보드
+dist/                                   claude.ai 업로드용 zip (스킬마다 하나)
 점검기.html                              설치 없이 쓰는 점검기
 GPT용/                                   ChatGPT용 지침과 규칙
 examples/                               일부러 문제를 넣은 견본 보고서, 한영 연동과 흐름 진단 예
 training/                               흐름 진단 모형의 학습 코드, 논문 목록, 성적
-tests/                                  원문 대조, 끊긴 문장 후보, 한영 연동, 흐름 진단의 시험 (python -m unittest discover tests)
+tools/                                  공용 파일 복사와 zip 만들기(build.py), 점검기.html 만들기
+tests/                                  시험 (python -m unittest discover tests)
 ```
+
+여러 스킬이 함께 쓰는 스크립트와 모형의 원본은 `skills/korean-academic-review`에 있습니다. 원본을 고친 뒤 `python tools/build.py`를 실행하면 다른 스킬의 복사본과 zip이 함께 바뀝니다.
 
 ## 라이선스
 
