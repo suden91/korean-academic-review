@@ -3,14 +3,14 @@ name: korean-academic-review
 description: 국문 학술 문서(학위논문, 요약본, 초록, 학술지 원고, 보고서)와 지원서류(자기소개서, 연구계획서, 역량기술서)의 구조·문단·문장을 점검한다. 문단 순서와 글의 흐름을 진단하고, 맞춤법 교정이나 원문과 대조한 요약·수정도 한다. 기본은 지적, 요청하면 고친다. 영문 원고를 쓰거나 점검하거나 고칠 때는 bilingual-paper-writing을, LaTeX 그림·표 배치는 latex-layout-check를 쓴다.
 ---
 
-# 국문 학술 문서 점검 (베타 0.9)
+# 국문 학술 문서 점검 (베타 0.10)
 
 할 수 있는 일은 두 가지다. 사용자가 말한 것만 한다.
 
 - **A. 점검**: 구조·문단·문장 단위로 문제를 지적한다. 기본 동작이다.
 - **B. 원문 기반 요약·수정**: 학위논문 요약본, 초록, 지원서류처럼 근거 자료(원문)가 있는 글을 원문과 대조해 고친다. 사용자가 고쳐 달라고 할 때만 한다.
 
-영문 원고의 작성, 점검, 수정은 `bilingual-paper-writing`, LaTeX 그림·표 배치는 `latex-layout-check` 스킬이 맡는다. 그 스킬이 설치되어 있지 않으면 없다고 알린다.
+영문 원고의 작성, 점검, 수정은 `bilingual-paper-writing`, LaTeX 그림·표 배치는 `latex-layout-check` 스킬이 맡는다. `bilingual-paper-writing`은 따로 설치하는 플러그인이다. 없으면 이 스킬의 국문 규칙으로 영문을 점검하지 말고, https://github.com/suden91/korean-academic-review 에서 설치할 수 있다고 알린다.
 
 ## 공통 원칙
 

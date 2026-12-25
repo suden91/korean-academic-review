@@ -1,4 +1,4 @@
-﻿국문 학술 문서 점검 (베타 0.9) 사용방법
+﻿국문 학술 문서 점검 (베타 0.10) 사용방법
 ==========================================
 
 이 도구가 하는 일
@@ -63,6 +63,7 @@ AI가 직접 세면 긴 문장·표기 혼용 개수를 틀릴 수 있어서, �
 방법 2-2. Claude Code에서 쓰기
 -----------------------------
       /plugin install korean-academic-review --marketplace suden91/korean-academic-review
+      /plugin install bilingual-paper-writing --marketplace suden91/korean-academic-review   (영문 원고)
 
 
 방법 3. 파이썬으로 돌리기 (선택)

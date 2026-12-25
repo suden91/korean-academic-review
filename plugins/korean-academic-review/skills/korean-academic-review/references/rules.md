@@ -1,6 +1,6 @@
-# 규칙 목록 (베타 0.9, 69개)
+# 규칙 목록 (베타 0.10, 69개)
 
-영문 규칙(E-)은 `bilingual-paper-writing` 스킬의 `english.md`와 `english-review.md`에 따로 있다(이 목록의 개수에는 넣지 않음).
+영문 규칙(E-)은 `bilingual-paper-writing` 플러그인의 `english.md`와 `english-review.md`에 따로 있다(이 목록의 개수에는 넣지 않음).
 
 판정: 기계 = `scripts/text_check.py`가 판정, AI = Claude가 문맥을 읽고 판정, 기계+AI = 스크립트가 후보를 찾고 Claude가 판단.
 단위: 구조 / 문단 / 문장 / 용어·서류(단위와 관계없이 항상).

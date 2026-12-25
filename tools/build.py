@@ -7,10 +7,10 @@
 공용 파일의 원본은 korean-academic-review 스킬에 있다. 영문 모형(flow_en.npz)과 en_check.py는 bilingual-paper-writing에만 있다. 다른 스킬의 복사본은 직접 고치지 않는다.
 zip을 하나만 올려도 동작해야 하므로 스킬마다 필요한 파일을 모두 넣는다.
 """
-import os, shutil, sys, zipfile
+import glob, os, shutil, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILLS = os.path.join(ROOT, 'plugins', 'korean-academic-review', 'skills')
+SKILLS = {os.path.basename(p): p for p in sorted(glob.glob(os.path.join(ROOT, 'plugins', '*', 'skills', '*')))}
 SOURCE = 'korean-academic-review'
 SHARED = {
     'bilingual-paper-writing': ['scripts/text_check.py', 'scripts/compare_check.py', 'scripts/en_text.py', 'scripts/flow_check.py',
@@ -25,7 +25,7 @@ def data(p):
 
 
 def files(skill):
-    base = os.path.join(SKILLS, skill)
+    base = SKILLS[skill]
     for d, dirs, fs in os.walk(base):
         dirs[:] = sorted(x for x in dirs if x != '__pycache__')
         for f in sorted(fs):
@@ -38,7 +38,7 @@ def main():
     check, bad = '--check' in sys.argv, []
     for skill, names in SHARED.items():
         for n in names:
-            a, b = os.path.join(SKILLS, SOURCE, n), os.path.join(SKILLS, skill, n)
+            a, b = os.path.join(SKILLS[SOURCE], n), os.path.join(SKILLS[skill], n)
             if os.path.exists(b) and data(a) == data(b):
                 continue
             if check:
@@ -46,10 +46,10 @@ def main():
             else:
                 os.makedirs(os.path.dirname(b), exist_ok=True)
                 shutil.copyfile(a, b)
-    a, b = os.path.join(SKILLS, SOURCE, 'references', 'rules.md'), os.path.join(ROOT, 'GPT용', '규칙.md')
+    a, b = os.path.join(SKILLS[SOURCE], 'references', 'rules.md'), os.path.join(ROOT, 'GPT용', '규칙.md')
     if data(a) != data(b):
         bad.append('GPT용/규칙.md') if check else shutil.copyfile(a, b)
-    for skill in sorted(os.listdir(SKILLS)):
+    for skill in sorted(SKILLS):
         out = os.path.join(ROOT, 'dist', f'{skill}-skill.zip')
         want = {n: data(p) for p, n in files(skill)}
         if os.path.exists(out):

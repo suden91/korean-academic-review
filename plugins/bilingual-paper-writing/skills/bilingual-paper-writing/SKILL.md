@@ -12,6 +12,8 @@ description: 영문 논문·초록·지원서류를 쓰고, 점검하고, 고친
 | "이 영문 원고 봐 줘", "흐름이 괜찮은지 봐 줘" | 3절. 점검하고 한국어로 알린다 |
 | "고쳐 줘", "다듬어 줘" | 4절. 문단, 문장, 표현 순서로 고친다 |
 
+국문 글은 `korean-academic-review`, LaTeX 그림·표 배치는 `latex-layout-check` 스킬이 맡는다. 둘은 따로 설치하는 `korean-academic-review` 플러그인에 들어 있으니, 없으면 없다고 알린다.
+
 영문을 쓰거나 고치기 전에 `references/english.md`를, 점검하거나 고칠 때는 `references/english-review.md`도 읽는다.
 
 ## 원칙

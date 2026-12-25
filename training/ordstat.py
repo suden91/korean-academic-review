@@ -1,5 +1,5 @@
 import sys,pickle,itertools,numpy as np,time
-import os; S='../plugins/korean-academic-review/skills/bilingual-paper-writing/scripts'; sys.path[:0]=[S,os.environ.get('PAPERFLOW','../../paperflow')]
+import os; S='../plugins/bilingual-paper-writing/skills/bilingual-paper-writing/scripts'; sys.path[:0]=[S,os.environ.get('PAPERFLOW','../../paperflow')]
 import flow_check as f
 def orders(n,m,r):
     if n<=6: return np.array(list(itertools.permutations(range(n))))[1:]

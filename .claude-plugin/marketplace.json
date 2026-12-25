@@ -1,6 +1,6 @@
 {
   "name": "suden91-plugins",
-  "description": "국문 학술 문서 점검 도구",
+  "description": "국문·영문 학술 글쓰기 도구",
   "owner": {
     "name": "suden91"
   },
@@ -8,7 +8,12 @@
     {
       "name": "korean-academic-review",
       "source": "./plugins/korean-academic-review",
-      "description": "국문 학술 문서(학위논문, 요약본, 학술지 원고, 보고서)의 문장·문단·구조 점검, 원문 대조, 한영 연동 작성, LaTeX 그림·표 배치 점검"
+      "description": "국문 학술 문서(학위논문, 요약본, 학술지 원고, 보고서)와 지원서류의 문장·문단·구조 점검, 흐름 진단, 원문 대조, LaTeX 그림·표 배치 점검"
+    },
+    {
+      "name": "bilingual-paper-writing",
+      "source": "./plugins/bilingual-paper-writing",
+      "description": "영문 논문·초록·지원서류를 쓰고, 흐름과 문장을 점검해 한국어로 설명하고, 고친다. 한국어 번역본만 고쳐도 영문에 반영한다. 흐름은 저널 논문으로 학습한 모형으로 진단한다."
     }
   ]
 }
