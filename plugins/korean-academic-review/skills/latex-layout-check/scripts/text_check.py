@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""국문 학술 문서 기계 점검 (베타 0.5)
+"""국문 학술 문서 기계 점검
 
 사용법:
   python text_check.py 원고.tex [--unit 구조|문단|문장] [--genre 학술|지원서류] [--limit 500,1000] [--glossary 용어집.csv] [--json]

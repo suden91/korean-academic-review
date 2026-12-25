@@ -1,4 +1,4 @@
-# 규칙 목록 (베타 0.10, 69개)
+# 규칙 목록 (1.0, 69개)
 
 영문 규칙(E-)은 `bilingual-paper-writing` 플러그인의 `english.md`와 `english-review.md`에 따로 있다(이 목록의 개수에는 넣지 않음).
 

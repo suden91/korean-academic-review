@@ -43,7 +43,7 @@
 
 첫 문단과 끝 문단을 고정하고 가운데만 섞으면 서론은 국문 0.851, 영문 0.803이다.
 
-### 경보 (베타 0.9)
+### 경보
 
 원고의 순서를, 같은 문단(또는 문장)으로 만들 수 있는 다른 순서들과 견준다. 여섯 단위까지는 모든 순서를, 그보다 길면 무작위 순서 400개를 본다. 견준 순서 가운데 원고의 순서가 갖는 로그 사후확률을 구하고, 길이가 비슷한 검증용 논문의 하위 5%보다 낮으면 알린다. 베타 0.8까지는 무작위 순서 60개의 평균과의 차이를 썼다. 통계량은 검증용 논문에서 골랐다.
 
@@ -74,7 +74,7 @@
     python openalex_list.py; python arx_get.py     인용 수, arXiv 원고(3초에 한 편)
     python en_parse.py epmc; python en_parse.py arx; python en_build.py
     python en_final.py; python en_fit.py 0 600 14 10; python finalize.py en data/en6_600_14_10_s0.npz
-    python reref.py en 새모형.npz; python reref.py ko 새모형.npz      길이별 기준 분포(베타 0.9)
+    python reref.py en 새모형.npz; python reref.py ko 새모형.npz      길이별 기준 분포
     python ks_build.py go; python ks_clean.py; python ko_train.py "[(400,12,8)]"; python finalize.py ko data/ko_400_12_8.npz
 
 `data/ks_*.zip`과 `data/ks_*.txt`는 https://huggingface.co/datasets/nglaura/koreascience-summarization 에서, PeerRead는 `data/pr`에 받는다. `data/ks_doi.json`은 본문 첫머리의 DOI를 뽑은 것이다. paperflow의 위치는 환경변수 PAPERFLOW로 준다. 실험하며 쓴 코드를 정리해 옮긴 것으로, 처음부터 다시 돌려 보지는 않았다.

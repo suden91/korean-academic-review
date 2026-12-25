@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LaTeX 조판 점검 (베타 0.4)
+"""LaTeX 조판 점검
 
 사용법:
   python layout_check.py 보고서.tex            # 같은 폴더의 .log/.aux/.pdf를 읽는다

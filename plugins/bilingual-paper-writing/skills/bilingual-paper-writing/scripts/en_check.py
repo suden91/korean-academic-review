@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""영문 원고 문장 점검 (베타 0.9)
+"""영문 원고 문장 점검
 
 사용법:
   python en_check.py 원고.tex|.docx|.txt|원고_한영.json [--json]
