@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""국문 학술 문서 기계 점검 (베타 0.4)
+"""국문 학술 문서 기계 점검 (베타 0.5)
 
 사용법:
   python text_check.py 원고.tex [--unit 구조|문단|문장] [--genre 학술|지원서류] [--limit 500,1000] [--glossary 용어집.csv] [--json]
@@ -195,6 +195,49 @@ def kf02(s):
     return None
 
 
+# 내용어 추출: 형태소 분석 없이 조사와 흔한 어미를 끝에서 떼어 낸다 (근사)
+JOSA = sorted("""으로부터 에서부터 로부터 에서는 에서의 에서도 으로는 으로도 으로서 으로써 에게서 이라는 라는 이라고 라고
+까지의 부터 까지 에서 에게 에는 에도 에의 으로 처럼 보다 마다 조차 이며 이고 이나 이란 란 하고 하는 하여 하며 하였다 한다
+했다 하기 하였으며 했으며 하지만 하면 함으로써 하도록 된다 되었다 됐다 되는 되어 되며 되고 된 할 한 해 적인 적으로 들은 들이
+들을 들의 은 는 이 가 을 를 의 에 로 와 과 도 만 나 인 적 들 다""".split(), key=len, reverse=True)
+STOP = set("""본 이 그 저 및 등 수 것 더 매우 각 각각 모든 다른 같은 위 아래 다음 또한 그러나 따라서 이러한 이는 이를 해당
+경우 통해 대한 대해 위해 위한 있 있다 있는 없 없다 않 않는 않았 않는다 때문 의해 따라 따른 관한 관해 가장 연구 논문 본문 그림 표
+수식 번호 이때 여기 여기서 즉 한편 먼저 마지막 첫째 둘째 셋째 사용 이용 가능 나타 보여 보인 이상 이하 사이 정도 이후 이전 하나 두
+세 가지 여러 반면 특히 결과 또는 아니 것이 것은 것을 것으로 이다 이며 이고 한 할 하 되 the of and in to for a is on with by""".split())
+
+
+def content_words(s):
+    out = []
+    for w in re.findall(r'[가-힣]+|[A-Za-z][A-Za-z0-9-]*', s):
+        if re.match('[A-Za-z]', w):
+            w = w.lower()
+            if len(w) > 1 and w not in STOP:
+                out.append(w)
+            continue
+        if w in STOP:
+            continue
+        for _ in range(2):
+            for j in JOSA:
+                if w.endswith(j) and len(w) - len(j) >= 2:
+                    w = w[:-len(j)]
+                    break
+            else:
+                break
+        if len(w) >= 2 and w not in STOP:
+            out.append(w)
+    return out
+
+
+def isolated(sents):
+    """문단의 나머지 문장과 내용어가 하나도 겹치지 않는 문장의 번호.
+    네 문장 이상인 문단에서 첫 문장을 빼고 본다. K-C02의 후보일 뿐 오류라는 뜻이 아니다."""
+    if len(sents) < 4:
+        return []
+    T = [set(content_words(s)) for s in sents]
+    return [i for i in range(1, len(T)) if len(T[i]) >= 3
+            and not T[i] & set().union(*(t for j, t in enumerate(T) if j != i))]
+
+
 def check(paras, glossary=None, genre='학술', limit=None):
     app = genre == '지원서류'
     its = [(pi, s, g) for pi, p in enumerate(paras) for s, g in items_of(p)]
@@ -288,6 +331,15 @@ def check(paras, glossary=None, genre='학술', limit=None):
         n = sum(len(p) for p in paras)
         if n < lo or n > hi:
             hits.append((0, 'K-P03', '글자 수 범위', '필수', '서류', f'공백 포함 {n}자 (범위 {lo}~{hi}자)'))
+    # K-C02 후보: 문단의 나머지와 내용어가 겹치지 않는 문장 (학술만. Claude가 읽고 판단한다)
+    if not app:
+        group = defaultdict(list)
+        for idx, (pi, s, g) in enumerate(its):
+            if not g:
+                group[pi].append(idx)
+        for ids in group.values():
+            for i in isolated([sents[k][1] for k in ids]):
+                hits.append((ids[i], 'K-C02', '끊긴 문장 후보', '참고', '문단', '같은 문단과 겹치는 낱말 없음'))
     # K-P01: 출신이 드러나는 정보 (지원서류는 필수, 그 밖에는 블라인드 제출 대비 참고)
     for idx, (pi, s) in enumerate(sents):
         m = BLIND.search(s)
@@ -374,7 +426,8 @@ def main():
             print(f'| {loc[i]} | {r} {n} | {g} | {fr} | {sents[i][1][:40]}… |')
     for u, c in counted.items():
         print(f'\n{u} 단위 필수 오류 {c}건은 {u} 단위 점검 때 보여 드립니다.')
-    print(f'\n100문장당 지적 {100 * len(hits) / max(1, len(sents)):.1f}건 (같은 문서를 다시 점검할 때 비교용)')
+    n_hit = sum(h[1] != 'K-C02' for h in hits)      # 후보는 지적 수에서 뺀다 (0.4 이전 기록과 비교할 수 있게)
+    print(f'\n100문장당 지적 {100 * n_hit / max(1, len(sents)):.1f}건 (같은 문서를 다시 점검할 때 비교용)')
 
 
 if __name__ == '__main__':
