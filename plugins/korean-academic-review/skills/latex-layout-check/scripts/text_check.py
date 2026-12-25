@@ -238,6 +238,60 @@ def isolated(sents):
             and not T[i] & set().union(*(t for j, t in enumerate(T) if j != i))]
 
 
+# K-F10: 나열이 아닌데 찍은 쉼표. 접속어, 연결 어미, 조사 바로 뒤의 쉼표를 센다 (괄호 안과 숫자 사이는 뺀다)
+CONJ = '그러나|하지만|그리고|또한|또|따라서|그러므로|그런데|그래서|이에|한편|즉|특히|더불어|나아가|아울러|반면|반면에|결국|다만|이후|이때|여기서|먼저|구체적으로|실제로|마지막으로|결과적으로'
+LOOSE = re.compile(r'(?:(?:^|(?<=\s))(?:' + CONJ + r')|[가-힣](?:고|며|지만|으나|므로|아서|어서|여서|해서|하여|되어|면|는데|은데|도록|면서|거나|니|은|는|이|가|을|를|에서|에서는|에는|에|으로|로|로서|으로서|로써|으로써|때|후|위해|위하여|통해|따라|경우|결과|보면)),')
+CONJ_HEAD = re.compile(r'^(?:' + CONJ + r')(,?)\s')
+# K-C17 후보: 결론을 먼저 던지고 세부를 뒤에 붙이는 표현, 끝맺은 뒤 덧붙인 구절
+LEAD = re.compile('^(?:(?:보다 |좀 더 )?(?:구체적으로|자세히|세부적으로)(?:는|,| )|(?:결론|핵심|요점|답|이유|까닭|원인)부터 |한마디로|(?:핵심|결론|요점|관건|답)(?:은|는) |(?:그 |이런 |이러한 )?(?:이유|까닭|원인)(?:은|는) )|(?:이유|까닭|원인|방법|결과|답|결론|차이|효과)(?:은|는|이|가) (?:분명|명확|간단|단순|명백|뚜렷)(?:하다|했다|하였다|합니다|했습니다)\\.$|(?:은|는|이|가) (?:크게 )?(?:두|세|네|다섯|몇) ?가지(?:이다|다|였다|이었다|가 있다|입니다)\\.$')
+INVERT = re.compile(r"""(?:[았었였했됐]|[한된이있없니]|하였|되었)다\s?[,:;—–] ?[^\s"”’\'」』)]""")
+FRAGMENT = re.compile(r'다\.\s+([^.]{3,60}?(?:때|때문에|위해서?|에서|만큼|까지|처럼|도록|면서|지만|는데|경우에만|경우에|한해서?|이후로))\.(?=\s|$)')
+
+
+def bare(s):
+    return re.sub(r'(?<=\d),\s?(?=\d)', '', re.sub(r'\([^()]*\)|\[[^\]]*\]', '', s))
+
+
+def style_hits(paras, sents):
+    """쉼표 남용(K-F10)과 결론을 먼저 던지는 구조의 후보(K-C17).
+    기준은 국문 이공계 학술지 논문 2,979편에서 정했다: 셋 이상은 문장의 0.8%, 평균 0.9개 초과는 글의 4%."""
+    hits, total, conj, comma = [], 0, 0, 0
+    for idx, (pi, s) in enumerate(sents):
+        t = bare(s)
+        n = len(LOOSE.findall(t))
+        total += n
+        if n >= 3:
+            hits.append((idx, 'K-F10', '쉼표 남용', '권장', '문장', f'나열이 아닌 쉼표 {n}개'))
+        elif n == 2 and len(s.split()) <= 15:
+            hits.append((idx, 'K-F10', '쉼표 남용', '참고', '문장', '짧은 문장에 나열이 아닌 쉼표 2개'))
+        m = CONJ_HEAD.match(t)
+        if m:
+            conj += 1
+            comma += m.group(1) == ','
+        m = LEAD.search(s) or INVERT.search(t)
+        if m:
+            hits.append((idx, 'K-C17', '결론 먼저 후보', '참고', '문단', m.group(0).strip()))
+    if len(sents) >= 10 and total > 0.9 * len(sents):
+        hits.append((0, 'K-F10', '쉼표 많은 글', '권장', '문장', f'나열이 아닌 쉼표가 문장마다 평균 {total / len(sents):.1f}개'))
+    if comma >= 5 and comma > 0.7 * conj:
+        hits.append((0, 'K-F10', '접속어 뒤 쉼표', '참고', '문장', f'접속어 {conj}곳 중 {comma}곳'))
+    # 끝맺은 문장 뒤에 떨어져 나온 조각("... 올랐다. 특히 결측이 많을 때.")
+    for pi, p in enumerate(paras):
+        for m in FRAGMENT.finditer(p):
+            near = [i for i, (q, s) in enumerate(sents) if q == pi and 0 <= p.find(s) <= m.start()]
+            if near:
+                hits.append((near[-1], 'K-C17', '결론 먼저 후보', '참고', '문단', m.group(1).strip()))
+        # "이유는 두 가지다."처럼 split_sents가 버리는 짧은 문장. 바로 뒤 문장에 붙여 알린다
+        last = 0
+        for m in SENT_END.finditer(p):
+            s, at, last = p[last:m.end()].strip(), last, m.end()
+            if len(re.findall(r'[가-힣]', s)) < 8 and LEAD.search(s):
+                near = [i for i, (q, x) in enumerate(sents) if q == pi and p.find(x) > at]
+                if near:
+                    hits.append((near[0], 'K-C17', '결론 먼저 후보', '참고', '문단', s))
+    return hits
+
+
 def check(paras, glossary=None, genre='학술', limit=None):
     app = genre == '지원서류'
     its = [(pi, s, g) for pi, p in enumerate(paras) for s, g in items_of(p)]
@@ -340,6 +394,7 @@ def check(paras, glossary=None, genre='학술', limit=None):
         for ids in group.values():
             for i in isolated([sents[k][1] for k in ids]):
                 hits.append((ids[i], 'K-C02', '끊긴 문장 후보', '참고', '문단', '같은 문단과 겹치는 낱말 없음'))
+    hits += style_hits(paras, sents)
     # K-P01: 출신이 드러나는 정보 (지원서류는 필수, 그 밖에는 블라인드 제출 대비 참고)
     for idx, (pi, s) in enumerate(sents):
         m = BLIND.search(s)
