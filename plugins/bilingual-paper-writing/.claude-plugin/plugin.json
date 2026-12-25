@@ -1,6 +1,6 @@
 {
   "name": "bilingual-paper-writing",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "영문 논문·초록·지원서류의 작성, 점검, 수정을 맡고 결과를 한국어로 설명한다. 한국어 번역본만 고치거나 고칠 곳을 한국어로 말해도 영문에 반영한다. 흐름은 저널 논문으로 학습한 모형으로 진단한다.",
   "author": {
     "name": "suden91"
