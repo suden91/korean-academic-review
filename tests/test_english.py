@@ -1,6 +1,6 @@
 import json, os, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'plugins/korean-academic-review/skills/bilingual-paper-writing/scripts'))
+sys.path.insert(0, os.path.join(ROOT, 'plugins/bilingual-paper-writing/skills/bilingual-paper-writing/scripts'))
 import en_check as e
 import flow_check as f
 import revise_check as r

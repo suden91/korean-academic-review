@@ -1,6 +1,6 @@
 import copy, json, os, sys, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'plugins/korean-academic-review/skills/bilingual-paper-writing/scripts'))
+sys.path.insert(0, os.path.join(ROOT, 'plugins/bilingual-paper-writing/skills/bilingual-paper-writing/scripts'))
 import bilingual as b
 EX = os.path.join(ROOT, 'examples/bilingual/')
 PAIR = json.load(open(EX + '서론_한영.json', encoding='utf-8'))
@@ -55,6 +55,21 @@ class Check(unittest.TestCase):
             self.assertEqual(b.number_gap(ko, en), ([], [], []), (ko, en))
         self.assertEqual(b.number_gap('0.87로 높였다', 'to 0.78'), (['0.87'], ['0.78'], []))
         self.assertEqual(b.number_gap('[1, 2]', '[1]')[2], ['[2]'])
+
+
+    def test_spoken_edit_example(self):
+        # 말로 시킨 수정: 한국어를 먼저 고친 뒤 diff로 옮기면 시킨 칸만 바뀌고, 결과의 한국어와 영문이 짝이 맞는다
+        v2, v3 = (b.load_pair(f'{EX}서론v{n}_한영.json') for n in (2, 3))
+        r = b.make_diff(v2, [' '.join(s['ko'] for s in p) for p in v3['paragraphs']])
+        changed = [(p, k) for p, x in enumerate(r['paragraphs']) for k, s in enumerate(x) if s['status'] != b.SAME]
+        self.assertEqual((changed, len(r['deleted'])), ([(2, 1), (3, 1)], 1))
+        for x, y in zip(r['paragraphs'], v3['paragraphs']):
+            for s, t in zip(x, y):
+                if s['status'] == b.SAME and s['en'] != t['en']:
+                    self.assertTrue(t['en'].startswith('Early studies'))
+                    s['note'] = '사용자가 영어 표현을 정함'
+                s['en'] = t['en']
+        self.assertFalse([x for x in b.check(r) if x['등급'] == '필수'])
 
 
 if __name__ == '__main__':

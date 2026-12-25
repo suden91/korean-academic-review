@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""글의 흐름 진단: 계층 은닉 마르코프 모형 (베타 0.8)
+"""글의 흐름 진단: 계층 은닉 마르코프 모형
 
 사용법:
   python flow_check.py 원고.tex|.docx|.hwpx|.txt               제목으로 섹션을 나눠 초록, 서론, 관련 연구, 고찰, 결론을 모두 진단한다
@@ -128,7 +128,7 @@ class Flow:
         self.lang, self.tokens = lang, tokens_ko if lang == 'ko' else tokens_en
         path = os.path.join(MODELS, f'flow_{lang}.npz')
         if not os.path.exists(path):
-            sys.exit('영문 모형은 bilingual-paper-writing 스킬에 있습니다. 영문 원고는 그 스킬로 진단하세요.')
+            sys.exit('영문 모형은 bilingual-paper-writing 플러그인에 있습니다. 영문 원고는 그 플러그인으로 진단하세요.')
         d = np.load(path, allow_pickle=False)
         for k in ('pi', 'T', 'pend', 'init', 'A', 'end', 'theta'):
             setattr(self, k, d[k].astype(np.float64))

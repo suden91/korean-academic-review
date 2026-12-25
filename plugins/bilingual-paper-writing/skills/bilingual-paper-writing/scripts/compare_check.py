@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""고친 글을 원문과 대조한다 (베타 0.5)
+"""고친 글을 원문과 대조한다
 
 사용법:
   python compare_check.py 원문 고친글 [--mode 다듬기|요약] [--genre 학술|지원서류] [--json]

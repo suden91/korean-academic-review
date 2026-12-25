@@ -1,0 +1,18 @@
+{
+  "name": "bilingual-paper-writing",
+  "version": "1.0.0",
+  "description": "영문 논문·초록·지원서류를 쓰고, 흐름과 문장을 점검해 한국어로 설명하고, 고친다. 한국어 번역본만 고치거나 고칠 곳을 한국어로 말해도 영문에 반영한다. 흐름은 저널 논문으로 학습한 모형으로 진단한다.",
+  "author": {
+    "name": "suden91"
+  },
+  "repository": "https://github.com/suden91/korean-academic-review",
+  "license": "MIT",
+  "keywords": [
+    "academic-writing",
+    "english",
+    "korean",
+    "bilingual",
+    "paper",
+    "proofreading"
+  ]
+}

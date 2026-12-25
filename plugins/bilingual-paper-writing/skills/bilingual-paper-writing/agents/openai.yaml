@@ -1,0 +1,3 @@
+interface:
+  display_name: "영문 작성·점검·수정"
+  short_description: "영문 원고를 쓰고, 흐름과 문장을 점검하고, 고친다. 한국어만 고치거나 말로 시켜도 영문에 반영한다."
