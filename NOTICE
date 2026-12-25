@@ -18,3 +18,7 @@ Copyright (c) 2026 suden91
 3. pdf.js 3.11.174 (Mozilla Foundation)
    https://github.com/mozilla/pdf.js
    Apache License 2.0. 점검기.html 안에 수정 없이 그대로 들어 있습니다. 전문은 third_party/pdfjs-LICENSE.
+
+models/flow_en.npz
+  paperflow(suden91)에서 학습한 계층 은닉 마르코프 모형의 매개변수와 기준 분포다.
+  학습 자료는 PeerRead(https://github.com/allenai/PeerRead)의 arXiv cs.CL, cs.LG 논문이며, 논문의 문장은 들어 있지 않다.
