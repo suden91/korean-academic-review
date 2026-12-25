@@ -1,0 +1,7 @@
+Clinical time series are collected in most intensive care units and are used to predict patient outcomes.
+
+Many of these values are missing, and the reason is often related to the state of the patient. Early studies filled the gaps with the mean or the last observed value [1, 2]. The fact that a test was not ordered was therefore never available for prediction.
+
+We propose a two-stage method that first estimates when a value is likely to be missing and then predicts the outcome. It can be attached to most recurrent models, and we leave its application to Transformers for future work.
+
+The method brought a larger improvement when more than 60% of the values were missing. On two public datasets, the method improved the area under the curve from 0.84 to 0.86. This result suggests that missingness may carry information about the patient.
