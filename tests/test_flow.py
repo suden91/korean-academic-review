@@ -19,7 +19,7 @@ The rest of this paper is organized as follows. Section 2 reviews related work. 
 class Flow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.m = f.Flow()
+        cls.m = f.Flow('en')
 
     def run_(self, order):
         p = [f.split_en(x) for x in GOOD.split('\n\n')]
@@ -40,9 +40,23 @@ class Flow(unittest.TestCase):
         f.np.testing.assert_allclose(self.m.sent_post(B, w[0]).sum(1), 1, atol=1e-4)
 
     def test_pair_file(self):
-        E, K = f.read(os.path.join(ROOT, 'examples/bilingual/서론_한영.json'))
+        _, E, K = f.read(os.path.join(ROOT, 'examples/bilingual/서론_한영.json'))
         self.assertEqual([len(x) for x in E], [len(x) for x in K])
         self.assertEqual(self.m.diagnose(E, 'intro')['지적'], [])
+
+
+class FlowKo(unittest.TestCase):
+    def test_order(self):
+        m, d = f.Flow('ko'), os.path.join(ROOT, 'examples/flow/')
+        lang, good, _ = f.read(d + '서론.txt')
+        self.assertEqual(lang, 'ko')
+        self.assertEqual(m.diagnose(good, 'intro')['지적'], [])
+        bad = m.diagnose(f.read(d + '서론_섞음.txt')[1], 'intro')
+        self.assertIn('문단 순서', [x['종류'] for x in bad['지적']])
+
+    def test_pair_file_korean_side(self):
+        lang, E, K = f.read(os.path.join(ROOT, 'examples/bilingual/서론_한영.json'), 'ko')
+        self.assertEqual((lang, len(E), K), ('ko', 3, None))
 
 
 if __name__ == '__main__':
