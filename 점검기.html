@@ -303,6 +303,7 @@ function readTex(raw){
   const start = s >= 0 ? raw.slice(0, s).split('\n').length - 1 : 0;
   let t = s >= 0 ? raw.slice(s) : raw;
   for (const end of ['\\begin{thebibliography}', '\\bibliography{', '\\printbibliography']){ const e = t.indexOf(end); if (e > 0){ t = t.slice(0, e); break; } }
+  t = t.replace(/\\(url|href)\{[^{}]*\}/g, '');      // 주소 속 %를 주석으로 읽지 않게 먼저 지운다
   t = t.replace(/(?<!\\)%.*/g, '');
   t = t.replace(/\\(chapter|section|subsection|subsubsection|paragraph)\*?(\[[^\]]*\])?\{[^{}]*\}/g, '\n\n');
   const labels = {};
@@ -397,14 +398,41 @@ const LEAD = /^(?:(?:보다 |좀 더 )?(?:구체적으로|자세히|세부적으
 const INVERT = /(?:[았었였했됐]|[한된이있없니]|하였|되었)다\s?[,:;—–] ?[^\s"”’\'」』)]/;
 const FRAGMENT = /다\.\s+([^.]{3,60}?(?:때|때문에|위해서?|에서|만큼|까지|처럼|도록|면서|지만|는데|경우에만|경우에|한해서?|이후로))\.(?=\s|$)/g;
 const bare = s => s.replace(/\([^()]*\)|\[[^\]]*\]/g, '').replace(/(?<=\d),\s?(?=\d)/g, '');
+// 링크 주소와 따옴표 안은 뺀다 (text_check.py와 같은 식)
+const LINK = /\[([^\[\]]*)\]\((?=[^()\s]*[\/.#])[^()\s]*\)/g;
+const URLRX = /(?:https?:\/\/|www\.|doi:\s?|(?<![\d.])10\.\d{4,}\/)(?:[가-힣]+(?=[-_\/%])|[^\s가-힣<>()\[\]"'”’])*(?<![.,;:!?])/g;
+const QUOTE = /"[^"]{1,80}"|“[^”]{1,80}”|‘[^’]{1,80}’|`[^`]{1,80}`|(?<![A-Za-z0-9가-힣])'[^']{1,80}'(?![A-Za-z0-9])/g;
+const noUrl = p => p.replace(LINK, '$1').replace(URLRX, '');
+const noQuote = s => s.replace(QUOTE, '""');
+const LOOSE_END = /[가-힣](?:고|며|지만|으나|므로|아서|어서|여서|해서|하여|되어|면|는데|은데|도록|면서|거나|니),$/;
+function nearSame(w, i){
+  const key = x => x.replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 2);
+  const a = w.slice(Math.max(0, i - 2), i + 1).map(key);
+  return w.slice(i + 1, i + 3).some(x => key(x).length === 2 && a.includes(key(x)));
+}
+// 동작을 "~고, ~고, ~다"로 늘어놓은 자리 (K-S22)
+const ACTION = /(?<![이있없였았었했])고,$/;
+function actionList(t){
+  const w = t.split(/\s+/).filter(Boolean), at = w.map((x, i) => ACTION.test(x) ? i : -1).filter(i => i >= 0);
+  for (let k = 0; k + 1 < at.length; k++) if (at[k + 1] - at[k] <= 4) return w.slice(at[k], at[k + 1] + 2).join(' ');
+  return '';
+}
+function looseCommas(t){
+  const w = t.split(/\s+/).filter(Boolean), at = [];
+  w.forEach((x, i) => { if (x.endsWith(',') && x.match(LOOSE)) at.push(i); });
+  const go = at.filter(i => w[i].endsWith('고,')), listed = new Set();
+  go.forEach((a, k) => { if (k + 1 < go.length && go[k + 1] - a <= 4){ listed.add(a); listed.add(go[k + 1]); } });
+  return at.filter(i => !listed.has(i) && !(LOOSE_END.test(w[i]) && nearSame(w, i))).length;
+}
 function styleHits(paras, sents){
   const hits = []; let total = 0, conj = 0, comma = 0;
   sents.forEach(([pi, s], idx) => {
-    const t = bare(s), n = (t.match(LOOSE) || []).length; total += n;
+    const t = bare(s), n = looseCommas(t); total += n;
     if (n >= 3) hits.push([idx,'K-F10','쉼표 남용','권장','문장',`나열이 아닌 쉼표 ${n}개`]);
     else if (n === 2 && s.split(/\s+/).length <= 15) hits.push([idx,'K-F10','쉼표 남용','참고','문장','짧은 문장에 나열이 아닌 쉼표 2개']);
+    const al = actionList(noQuote(t)); if (al) hits.push([idx,'K-S22','동작 나열','권장','문장',al]);
     const h = t.match(CONJ_HEAD); if (h){ conj++; if (h[1] === ',') comma++; }
-    const m = s.match(LEAD) || t.match(INVERT);
+    const m = noQuote(s).match(LEAD) || noQuote(t).match(INVERT);
     if (m) hits.push([idx,'K-C17','결론 먼저 후보','참고','문단',m[0].trim()]);
   });
   if (sents.length >= 10 && total > 0.9 * sents.length) hits.push([0,'K-F10','쉼표 많은 글','권장','문장',`나열이 아닌 쉼표가 문장마다 평균 ${(total / sents.length).toFixed(1)}개`]);
@@ -427,6 +455,7 @@ function styleHits(paras, sents){
 }
 function check(paras, glossary, genre, limit){
   const app = genre === '지원서류';
+  paras = paras.map(noUrl);
   const its = []; paras.forEach((p, pi) => itemsOf(p).forEach(([s, g]) => its.push([pi, s, g])));
   const sents = its.map(([pi, s]) => [pi, s]);
   const rules = app ? RX.concat(RX_APP) : RX;
@@ -442,7 +471,7 @@ function check(paras, glossary, genre, limit){
     const n = s.split(/\s+/).length;
     if (n > 35) hits.push([idx,'K-S01','긴 문장','권장','문장',n + '어절']);
     else if (n > 25) hits.push([idx,'K-S01','긴 문장','참고','문장',n + '어절']);
-    for (const [rid, name, grade, unit, rx] of rules){ const m = s.match(rx); if (m) hits.push([idx, rid, name, grade, unit, m[0].trim()]); }
+    for (const [rid, name, grade, unit, rx] of rules){ const m = noQuote(s).match(rx); if (m) hits.push([idx, rid, name, grade, unit, m[0].trim()]); }
     if ((s.match(/적(인|으로)/g) || []).length >= 3) hits.push([idx,'K-S14','~적 남용','참고','문장','~적 3회 이상']);
     const k = kf02(s); if (k) hits.push([idx,'K-F02','숫자 뒤 조사','필수','문장',k]);
     const conn = /^(또한|더불어|나아가|아울러)/.test(s);

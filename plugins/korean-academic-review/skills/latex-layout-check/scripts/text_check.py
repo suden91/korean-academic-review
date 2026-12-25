@@ -30,6 +30,7 @@ def read_tex(path):
         if e > 0:
             t = t[:e]
             break
+    t = re.sub(r'\\(url|href)\{[^{}]*\}', '', t)      # 주소 속 %를 주석으로 읽지 않게 먼저 지운다
     t = re.sub(r'(?<!\\)%.*', '', t)
     # 장·절 제목은 문단 경계로 바꾼다 (제목이 다음 문장 앞에 붙지 않게)
     t = re.sub(r'\\(chapter|section|subsection|subsubsection|paragraph)\*?(\[[^\]]*\])?\{[^{}]*\}', '\n\n', t)
@@ -241,6 +242,7 @@ def isolated(sents):
 # K-F10: 나열이 아닌데 찍은 쉼표. 접속어, 연결 어미, 조사 바로 뒤의 쉼표를 센다 (괄호 안과 숫자 사이는 뺀다)
 CONJ = '그러나|하지만|그리고|또한|또|따라서|그러므로|그런데|그래서|이에|한편|즉|특히|더불어|나아가|아울러|반면|반면에|결국|다만|이후|이때|여기서|먼저|구체적으로|실제로|마지막으로|결과적으로'
 LOOSE = re.compile(r'(?:(?:^|(?<=\s))(?:' + CONJ + r')|[가-힣](?:고|며|지만|으나|므로|아서|어서|여서|해서|하여|되어|면|는데|은데|도록|면서|거나|니|은|는|이|가|을|를|에서|에서는|에는|에|으로|로|로서|으로서|로써|으로써|때|후|위해|위하여|통해|따라|경우|결과|보면)),')
+LOOSE_END = re.compile(r'[가-힣](?:고|며|지만|으나|므로|아서|어서|여서|해서|하여|되어|면|는데|은데|도록|면서|거나|니),$')
 CONJ_HEAD = re.compile(r'^(?:' + CONJ + r')(,?)\s')
 # K-C17 후보: 결론을 먼저 던지고 세부를 뒤에 붙이는 표현, 끝맺은 뒤 덧붙인 구절
 LEAD = re.compile('^(?:(?:보다 |좀 더 )?(?:구체적으로|자세히|세부적으로)(?:는|,| )|(?:결론|핵심|요점|답|이유|까닭|원인)부터 |한마디로|(?:핵심|결론|요점|관건|답)(?:은|는) |(?:그 |이런 |이러한 )?(?:이유|까닭|원인)(?:은|는) )|(?:이유|까닭|원인|방법|결과|답|결론|차이|효과)(?:은|는|이|가) (?:분명|명확|간단|단순|명백|뚜렷)(?:하다|했다|하였다|합니다|했습니다)\\.$|(?:은|는|이|가) (?:크게 )?(?:두|세|네|다섯|몇) ?가지(?:이다|다|였다|이었다|가 있다|입니다)\\.$')
@@ -248,27 +250,74 @@ INVERT = re.compile(r"""(?:[았었였했됐]|[한된이있없니]|하였|되었)
 FRAGMENT = re.compile(r'다\.\s+([^.]{3,60}?(?:때|때문에|위해서?|에서|만큼|까지|처럼|도록|면서|지만|는데|경우에만|경우에|한해서?|이후로))\.(?=\s|$)')
 
 
+# 링크 주소는 본문이 아니다. [글](주소)는 글만 남긴다
+LINK = re.compile(r'\[([^\[\]]*)\]\((?=[^()\s]*[/.#])[^()\s]*\)')
+URL = re.compile(r'(?:https?://|www\.|doi:\s?|(?<![\d.])10\.\d{4,}/)(?:[가-힣]+(?=[-_/%])|[^\s가-힣<>()\[\]"\'”’])*(?<![.,;:!?])')
+# 따옴표 안은 남의 말이나 예로 든 표현이므로 표현 규칙에서 뺀다
+QUOTE = re.compile(r'"[^"]{1,80}"|“[^”]{1,80}”|‘[^’]{1,80}’|`[^`]{1,80}`|(?<![A-Za-z0-9가-힣])\'[^\']{1,80}\'(?![A-Za-z0-9])')
+
+
+def no_url(p):
+    return URL.sub('', LINK.sub(r'\1', p))
+
+
+def no_quote(s):
+    return QUOTE.sub('""', s)
+
+
+def near_same(words, i):
+    """words[i] 뒤에 쉼표가 없으면 같은 말이 붙어 헷갈릴 수 있는 자리인가 ("설명은 한국어로 하고, 한국어 번역본을")"""
+    key = lambda w: re.sub(r'[^가-힣A-Za-z0-9]', '', w)[:2]
+    a = {key(w) for w in words[max(0, i - 2):i + 1]}
+    return any(len(key(w)) == 2 and key(w) in a for w in words[i + 1:i + 3])
+
+
+ACTION = re.compile(r'(?<![이있없였았었했])고,$')
+
+
+def action_list(t):
+    """동작을 "~고, ~고, ~다"로 늘어놓은 자리 ("원고를 쓰고, 점검하고, 고친다"). 없으면 빈 글"""
+    w = t.split()
+    at = [i for i, x in enumerate(w) if ACTION.search(x)]
+    for a, b in zip(at, at[1:]):
+        if b - a <= 4:
+            return ' '.join(w[a:b + 2])
+    return ''
+
+
+def loose_commas(t):
+    """지워도 될 만한 쉼표의 수. 지우면 헷갈릴 쉼표와, K-S22가 따로 보는 "~고, ~고" 나열은 세지 않는다."""
+    w = t.split()
+    at = [i for i, x in enumerate(w) if x.endswith(',') and LOOSE.search(x)]
+    go = [i for i in at if w[i].endswith('고,')]
+    listed = {k for a, b in zip(go, go[1:]) if b - a <= 4 for k in (a, b)}
+    return sum(i not in listed and not (LOOSE_END.search(w[i]) and near_same(w, i)) for i in at)
+
+
 def bare(s):
     return re.sub(r'(?<=\d),\s?(?=\d)', '', re.sub(r'\([^()]*\)|\[[^\]]*\]', '', s))
 
 
 def style_hits(paras, sents):
-    """쉼표 남용(K-F10)과 결론을 먼저 던지는 구조의 후보(K-C17).
-    기준은 국문 이공계 학술지 논문 2,979편에서 정했다: 셋 이상은 문장의 0.8%, 평균 0.9개 초과는 글의 4%."""
+    """쉼표 남용(K-F10), 동작 나열(K-S22), 결론을 먼저 던지는 구조의 후보(K-C17).
+    기준은 국문 이공계 학술지 논문의 빈도로 정했다: 셋 이상은 문장의 0.6%, 평균 0.9개 초과는 섹션의 3%."""
     hits, total, conj, comma = [], 0, 0, 0
     for idx, (pi, s) in enumerate(sents):
         t = bare(s)
-        n = len(LOOSE.findall(t))
+        n = loose_commas(t)
         total += n
         if n >= 3:
             hits.append((idx, 'K-F10', '쉼표 남용', '권장', '문장', f'나열이 아닌 쉼표 {n}개'))
         elif n == 2 and len(s.split()) <= 15:
             hits.append((idx, 'K-F10', '쉼표 남용', '참고', '문장', '짧은 문장에 나열이 아닌 쉼표 2개'))
+        m = action_list(no_quote(t))
+        if m:
+            hits.append((idx, 'K-S22', '동작 나열', '권장', '문장', m))
         m = CONJ_HEAD.match(t)
         if m:
             conj += 1
             comma += m.group(1) == ','
-        m = LEAD.search(s) or INVERT.search(t)
+        m = LEAD.search(no_quote(s)) or INVERT.search(no_quote(t))
         if m:
             hits.append((idx, 'K-C17', '결론 먼저 후보', '참고', '문단', m.group(0).strip()))
     if len(sents) >= 10 and total > 0.9 * len(sents):
@@ -294,6 +343,7 @@ def style_hits(paras, sents):
 
 def check(paras, glossary=None, genre='학술', limit=None):
     app = genre == '지원서류'
+    paras = [no_url(p) for p in paras]
     its = [(pi, s, g) for pi, p in enumerate(paras) for s, g in items_of(p)]
     sents = [(pi, s) for pi, s, _ in its]
     hits = []
@@ -314,12 +364,13 @@ def check(paras, glossary=None, genre='학술', limit=None):
     rules = RXC + (RXC_APP if app else [])
     for idx, (pi, s) in enumerate(sents):
         n = len(s.split())
+        q = no_quote(s)
         if n > 35:
             hits.append((idx, 'K-S01', '긴 문장', '권장', '문장', f'{n}어절'))
         elif n > 25:
             hits.append((idx, 'K-S01', '긴 문장', '참고', '문장', f'{n}어절'))
         for rid, name, grade, unit, rx in rules:
-            m = rx.search(s)
+            m = rx.search(q)
             if m:
                 hits.append((idx, rid, name, grade, unit, m.group(0).strip()))
         if len(re.findall(r'적(인|으로)', s)) >= 3:

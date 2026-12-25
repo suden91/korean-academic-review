@@ -42,6 +42,7 @@ def load(path):
         for end in ('\\begin{thebibliography}', '\\bibliography{', '\\printbibliography'):
             if t.find(end) > 0:
                 t = t[:t.find(end)]
+        t = re.sub(r'\\(url|href)\{[^{}]*\}', ' ', t)
         t = re.sub(r'(?<!\\)%.*', '', t)
         # 조판용 숫자는 뺀다
         t = re.sub(r'\\(label|ref|eqref|autoref|cref|Cref|pageref|input|include|vspace|hspace|setlength|cmidrule|cline|bibliographystyle)\*?(\([^)]*\))?(\[[^\]]*\])?\{[^{}]*\}', ' ', t)
@@ -152,6 +153,26 @@ def support(sent, source):
     return sum(x in source for x in w) / len(w) if len(w) >= 5 else None
 
 
+SUBJECT = re.compile(r'[가-힣A-Za-z0-9)](?:은|는|이|가)$')
+
+
+def lost_commas(po, pn):
+    """쉼표를 뺀 뒤 헷갈릴 수 있는 자리: (같은 말이 붙은 곳, 앞뒤 절의 주어가 다른 곳)"""
+    new = ' ' + ' '.join(' '.join(tc.bare(tc.no_url(p)).split()) for p in pn) + ' '
+    same, subj = [], []
+    for s in sentences([tc.no_url(p) for p in po]):
+        w = tc.bare(s).split()
+        for i in range(1, len(w) - 1):
+            if not tc.LOOSE_END.search(w[i]) or f' {w[i - 1]} {w[i][:-1]} {w[i + 1]} ' not in new:
+                continue
+            show = ' '.join(w[max(0, i - 2):i] + [w[i][:-1]] + w[i + 1:i + 3])
+            if tc.near_same(w, i):
+                same.append(show)
+            elif any(SUBJECT.search(x) for x in w[max(0, i - 8):i]) and any(SUBJECT.search(x) for x in w[i + 1:i + 4]):
+                subj.append(show)
+    return same, subj
+
+
 def compare(old, new, mode='다듬기', genre='학술'):
     (po, to), (pn, tn) = old, new
     out = []
@@ -230,6 +251,13 @@ def compare(old, new, mode='다듬기', genre='학술'):
         out.sort(key=lambda x: order[x['등급']])
         verdict = '되돌리거나 다시 고칠 것' if any(x['등급'] == '필수' for x in out) else ('확인할 곳 있음' if out else '걸린 것 없음')
         return {'판정': verdict, '방식': mode, '지적': out, '요약': {'글자 수': [len(bo), len(bn)], '내용어 유지율': round(keep, 2)}}
+
+    if polish:
+        same, subj = lost_commas(po, pn)
+        for x in same:
+            add('권장', '쉼표를 뺀 뒤 헷갈릴 수 있음(같은 말이 붙음)', x)
+        if subj:
+            add('참고', '쉼표를 뺀 곳에서 앞뒤 절의 주어가 다름', ' / '.join(subj[:5]) + (f' 외 {len(subj) - 5}곳' if len(subj) > 5 else ''))
 
     # 규칙 지적 수의 변화: 고친 뒤 늘어난 규칙만 알린다
     def tally(p):
