@@ -68,6 +68,8 @@
 | E-10 | 명사를 네 개 이상 잇지 않는다 |
 | E-11 | delve, crucial, pivotal, leverage, comprehensive, novel 같은 상투어와 줄표를 습관처럼 쓰지 않는다 |
 | E-12 | 미국식과 영국식 철자를 섞지 않는다. 투고처가 정해졌으면 그 지침을 따른다 |
+| E-13 | 문장을 여는 말(However, Therefore, In addition, Although 절) 뒤에는 쉼표를 찍는다. 인용이 많은 저널 논문 2,782편에서 However 뒤는 99%, 이런 말 전체로는 93%가 쉼표를 찍었다. 나열의 and 앞 쉼표는 투고처 지침을 따르고, 없으면 한 원고 안에서 통일한다 |
+| E-14 | 문단의 첫 문장은 무엇에 관한 문단인지 알려 준다. 주장을 먼저 써도 되고 맥락을 먼저 써도 된다. 모든 문단에 주제문을 억지로 붙이지 않는다. 내용 없이 평가만 던지는 첫 문장(The difference was clear. There are three reasons.)은 뒤 문장과 합쳐 구체적으로 쓴다 |
 
 ## 5. 사용자에게 보이는 것
 
