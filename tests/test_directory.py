@@ -41,12 +41,13 @@ class Directory(unittest.TestCase):
                 self.assertNotIn('://', read(p), p)
 
     def test_no_new_address(self):
-        # 게시된 판에 없던 주소가 생기면 업데이트가 자동으로 거절된다. 검사는 `long.md`처럼 새로 만든 .md 파일 이름도 주소로 읽는다
-        rx = re.compile(r'https?://[^\s)"\'<>]+|(?<![\w./])[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?!\w)')
+        # 게시된 판에 없던 주소가 생기면 업데이트가 자동으로 거절된다. 검사는 .md 파일 이름도 주소로 읽는다.
+        # 폴더를 붙인 `references/review.md`만 있던 판에 `review.md`라고 쓰면 새 주소다. 그래서 앞의 폴더까지 그대로 견준다
+        rx = re.compile(r"""(?:https?://)?[A-Za-z0-9/_-]*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?:/[^\s)"'<>`]*)?""")
         with open(os.path.join(ROOT, 'tests', 'live_addresses.json'), encoding='utf-8') as f:
             live = json.load(f)
         for root in (KO, EN):
-            now = {m for p in self.files(root) if not p.endswith('.png') for m in rx.findall(read(p).replace('references/', ' '))}
+            now = {m for p in self.files(root) if not p.endswith('.png') for m in rx.findall(read(p))}
             self.assertEqual(now - set(live[os.path.basename(root)]), set())
 
     def test_privacy_policy_exists(self):
