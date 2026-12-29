@@ -1,8 +1,9 @@
 """디렉터리판(directory/)이 받아 주는 파일만 담고, 전체판의 규칙과 어긋나지 않는지 본다"""
-import json, os, re, unittest
+import json, os, re, subprocess, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KO, EN = (os.path.join(ROOT, 'directory', n) for n in ('water-degree', 'water-degree-global'))
 REF = os.path.join(KO, 'skills', 'water-degree', 'references')
+LIVE = {'directory/water-degree': '55f94b1', 'directory/water-degree-global': '55f94b1'}      # 지금 게시된 판
 FULL = os.path.join(ROOT, 'plugins', 'korean-academic-review', 'skills', 'korean-academic-review', 'references')
 
 
@@ -40,15 +41,18 @@ class Directory(unittest.TestCase):
             if not p.endswith(('.png', 'README.md', 'LICENSE.md', 'plugin.json')):
                 self.assertNotIn('://', read(p), p)
 
-    def test_no_new_address(self):
-        # 게시된 판에 없던 주소가 생기면 업데이트가 자동으로 거절된다. 검사는 .md 파일 이름도 주소로 읽는다.
-        # 폴더를 붙인 `references/review.md`만 있던 판에 `review.md`라고 쓰면 새 주소다. 그래서 앞의 폴더까지 그대로 견준다
-        rx = re.compile(r"""(?:https?://)?[A-Za-z0-9/_-]*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?:/[^\s)"'<>`]*)?""")
-        with open(os.path.join(ROOT, 'tests', 'live_addresses.json'), encoding='utf-8') as f:
-            live = json.load(f)
-        for root in (KO, EN):
-            now = {m for p in self.files(root) if not p.endswith('.png') for m in rx.findall(read(p))}
-            self.assertEqual(now - set(live[os.path.basename(root)]), set())
+    def test_changed_lines_name_no_address(self):
+        # 게시한 뒤의 업데이트는 새 웹 주소가 있으면 자동으로 거절된다. 검사는 바뀐 줄에 든 `flow.md` 같은 파일 이름도 주소로 읽는다.
+        # 점이 든 이름이 있는 줄은 게시된 판 그대로 두고, 새 말은 다른 줄에 쓴다. 새 판이 게시되면 LIVE를 그 커밋으로 바꾼다
+        for root, commit in LIVE.items():
+            for p in self.files(os.path.join(ROOT, root)):
+                if p.endswith('.png'):
+                    continue
+                old = subprocess.run(['git', 'show', f'{commit}:{os.path.relpath(p, ROOT)}'], cwd=ROOT, capture_output=True, encoding='utf-8')
+                if old.returncode and 'exists on disk' not in old.stderr and 'does not exist' not in old.stderr:
+                    self.skipTest('git 기록이 없어 견줄 수 없음')
+                new = [x for x in read(p).split('\n') if x not in set(old.stdout.split('\n'))]
+                self.assertEqual([x for x in new if re.search(r'://|[\w-]\.[A-Za-z]{2,}', x)], [], p)
 
     def test_privacy_policy_exists(self):
         for root in (KO, EN):

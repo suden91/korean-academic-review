@@ -63,7 +63,9 @@
 | 수치와 인용 대조 | 표로 적어 맞춰 봄 | 프로그램으로도 확인 |
 | 글의 흐름 | 논문에서 센 비율과 순서에 견줌 | 학습한 모형으로 진단 |
 
-초록이나 서론처럼 짧은 글은 디렉터리판으로 충분합니다. 논문 전체를 다루거나 수치가 많은 글을 고칠 때는 프로그램으로도 확인하는 전체판을 권합니다. 둘 중 하나만 쓰면 됩니다. 국문 원고의 첨삭은 [`water-degree`](https://github.com/suden91/korean-academic-review/tree/main/directory/water-degree)가 맡습니다.
+초록이나 서론처럼 짧은 글은 디렉터리판으로 충분합니다. 논문 전체를 다루거나 수치가 많은 글을 고칠 때는 프로그램으로도 확인하는 전체판을 권합니다.
+
+둘 중 하나만 쓰면 됩니다. 국문 원고의 첨삭은 [`water-degree`](https://github.com/suden91/korean-academic-review/tree/main/directory/water-degree)가 맡습니다.
 
 ## 문제가 생기면
 
