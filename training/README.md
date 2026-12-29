@@ -1,6 +1,6 @@
 # 흐름 진단 모형의 학습 기록
 
-`models/flow_ko.npz`와 `models/flow_en.npz`를 만든 코드와 논문 목록이다. 논문 본문은 저장소에 넣지 않았다. 모형에는 단서 단어와 확률, 기준 분포만 들어 있다.
+`models/flow_ko*.json`과 `models/flow_en*.json`을 만든 코드와 논문 목록이다. 논문 본문은 저장소에 넣지 않았다. 모형에는 단서 단어와 확률, 기준 분포만 들어 있다.
 
 ## 자료
 
@@ -75,6 +75,7 @@
     python en_parse.py epmc; python en_parse.py arx; python en_build.py
     python en_final.py; python en_fit.py 0 600 14 10; python finalize.py en data/en6_600_14_10_s0.npz
     python reref.py en 새모형.npz; python reref.py ko 새모형.npz      길이별 기준 분포
+    python to_json.py en 새모형.npz 스킬/models; python to_json.py ko 새모형.npz 스킬/models      스킬이 읽는 글자 파일
     python ks_build.py go; python ks_clean.py; python ko_train.py "[(400,12,8)]"; python finalize.py ko data/ko_400_12_8.npz
 
 `data/ks_*.zip`과 `data/ks_*.txt`는 https://huggingface.co/datasets/nglaura/koreascience-summarization 에서, PeerRead는 `data/pr`에 받는다. `data/ks_doi.json`은 본문 첫머리의 DOI를 뽑은 것이다. paperflow의 위치는 환경변수 PAPERFLOW로 준다. 실험하며 쓴 코드를 정리해 옮긴 것으로, 처음부터 다시 돌려 보지는 않았다.

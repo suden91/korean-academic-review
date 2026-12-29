@@ -8,7 +8,7 @@
 
 P(글) = P(문단 기능의 연쇄 | 섹션) x P(문장 기능의 연쇄 | 문단 기능) x P(단서 | 문장 기능)
 
-이공계 학술지에서 인용이 많은 논문으로 비지도 학습한 모형(models/flow_ko.npz, flow_en.npz)으로
+이공계 학술지에서 인용이 많은 논문으로 비지도 학습한 모형(models/flow_ko.json, flow_en.json)으로
 글의 순서와 구성이 그 논문들의 범위에서 벗어난 곳을 찾는다. 0이면 모두 범위 안이다.
 언어는 글을 보고 정한다. --kind를 주면 글 전체를 그 섹션 하나로 본다. 전형적인 글인지를 볼 뿐 좋은 글인지는 재지 않는다.
 
@@ -126,22 +126,24 @@ def log_posterior(score):
 class Flow:
     def __init__(self, lang='en'):
         self.lang, self.tokens = lang, tokens_ko if lang == 'ko' else tokens_en
-        path = os.path.join(MODELS, f'flow_{lang}.npz')
+        path = os.path.join(MODELS, f'flow_{lang}.json')
         if not os.path.exists(path):
             sys.exit('영문 모형은 bilingual-paper-writing 플러그인에 있습니다. 영문 원고는 그 플러그인으로 진단하세요.')
-        d = np.load(path, allow_pickle=False)
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
         for k in ('pi', 'T', 'pend', 'init', 'A', 'end', 'theta'):
-            setattr(self, k, d[k].astype(np.float64))
+            setattr(self, k, np.array(d[k], dtype=np.float64))
         self.S, self.K = int(d['S']), int(d['K'])
         self.index = {str(w): i for i, w in enumerate(d['vocab'])}
-        n = json.loads(str(d['names']))
+        n = d['names']
         self.label = {int(k): v[0] for k, v in n['sentence'].items()}
         self.skip, self.vague = set(n.get('noise', [])), set(n.get('vague', []))
         self.ref = {}
-        for key in d.files:
-            if key.startswith('ref|'):
-                _, kind, f = key.split('|')
-                self.ref.setdefault(kind, {})[f] = d[key]
+        for part in ('share', 'order'):
+            with open(os.path.join(MODELS, f'flow_{lang}_ref_{part}.json'), encoding='utf-8') as f:
+                for key, v in json.load(f).items():
+                    _, kind, name = key.split('|')
+                    self.ref.setdefault(kind, {})[name] = np.array(v, dtype=int if name.endswith('_n') else float)
 
     def emission(self, sents):
         """문장별, 문장 기능별 단서 로그우도"""
