@@ -1,4 +1,4 @@
-# 개인정보 처리방침
+# water-degree 개인정보 처리방침
 
 시행일: 2026년 12월 29일
 
@@ -29,7 +29,7 @@
 
 ---
 
-# Privacy Policy
+# water-degree Privacy Policy
 
 Effective date: December 29, 2026
 

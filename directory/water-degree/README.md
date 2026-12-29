@@ -2,7 +2,7 @@
 
 논문, 학위논문 요약본, 보고서, 지원서류를 점검하는 Claude 플러그인입니다. 고칠 곳을 규칙과 이유까지 붙여 짚어 주고, 고쳐 달라고 하면 원문의 뜻과 수치를 지키면서 고칩니다. 원문에 없는 내용을 지어내지 않습니다. 국문 원고 전용입니다.
 
-*English summary: reviews Korean-language academic manuscripts and job-application essays for structure, flow, wording and spelling. It points out problems by default and edits only when asked. The plugin contains written instructions only: no scripts, hooks, or servers.*
+*English summary: reviews Korean-language academic manuscripts and job-application essays for structure, flow, wording and spelling. It points out problems by default and edits only when asked. It contains written guidance only.*
 
 ## 이런 식으로 점검합니다
 
@@ -51,26 +51,26 @@
 
 ## 들어 있는 것과 다루는 자료
 
-- 글로 된 지침과 규칙만 들어 있습니다. 스크립트, 훅, 커넥터는 없습니다.
+- 글로 된 지침과 규칙만 들어 있습니다.
 - Claude는 사용자가 준 원고만 읽습니다. 플러그인은 원고를 모으거나 다른 곳으로 보내지 않습니다.
 - 글자 수를 세거나 수치를 맞춰 볼 때, 코드 실행 기능이 켜져 있으면 Claude가 그 기능을 쓸 수 있습니다.
 - 용어의 쓰임을 확인해야 할 때는 Claude가 웹에서 그 용어를 검색할 수 있습니다.
 - 원고 파일은 고쳐 달라고 할 때만 바꿉니다.
 
-자세한 내용은 [개인정보 처리방침](PRIVACY.md)에 있습니다.
+자세한 내용은 [개인정보 처리방침](https://github.com/suden91/korean-academic-review/blob/main/directory/privacy/water-degree.md)에 있습니다.
 
 ## 전체판과 다른 점
 
-같은 저장소의 [전체판](https://github.com/suden91/korean-academic-review)에는 점검 스크립트가 들어 있습니다. 이 디렉터리판은 그 규칙을 글로 옮긴 것입니다.
+같은 저장소의 [전체판](https://github.com/suden91/korean-academic-review)은 같은 규칙을 프로그램으로도 점검합니다. 이 디렉터리판은 그 규칙을 글로 옮긴 것입니다.
 
 | | 디렉터리판 | 전체판 |
 |---|---|---|
-| 규칙 72개 | Claude가 읽으며 적용 | 표현과 표기는 스크립트가 먼저 찾음 |
+| 규칙 72개 | Claude가 읽으며 적용 | 표현과 표기는 프로그램이 먼저 찾음 |
 | 글의 흐름 | 논문에서 센 비율과 순서에 견줌 | 학습한 모형으로 진단 |
-| 수치와 인용 대조 | 표로 적어 맞춰 봄 | 스크립트로도 확인 |
+| 수치와 인용 대조 | 표로 적어 맞춰 봄 | 프로그램으로도 확인 |
 | LaTeX 그림과 표의 배치 | 없음 | 있음 |
 
-두 판을 함께 설치할 필요는 없습니다.
+둘 중 하나만 쓰면 됩니다.
 
 ## 문제가 생기면
 
@@ -91,4 +91,13 @@
 
 ## 문의와 라이선스
 
-질문과 오류 제보는 [이슈](https://github.com/suden91/korean-academic-review/issues)로 받습니다. 라이선스는 [MIT](LICENSE.md)이며, 참고한 저작물과 자료의 출처는 [`NOTICE.md`](NOTICE.md)에 있습니다.
+질문과 오류 제보는 [이슈](https://github.com/suden91/korean-academic-review/issues)로 받습니다. 라이선스는 [MIT](LICENSE.md)입니다.
+
+## 출처
+
+일부 규칙과 점검 구성은 아래 저작물을 참고해 한국어 학술 문서용으로 새로 썼습니다. 원문을 그대로 옮기지 않았습니다.
+
+- [SNL-UCSB paper-writing-skill](https://github.com/SNL-UCSB/paper-writing-skill) (MIT License): 두 단계 점검 구성과 일부 문체 규칙
+- [SciWrite](https://github.com/labarba/sciwrite) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): 점검 순서, 심각도 표시, 점검 방식의 구분. 한국어 규칙으로 새로 쓰고 점검 단위를 다시 나눴습니다.
+
+흐름 표의 비율은 [LoRaLay KoreaScience 자료](https://huggingface.co/datasets/nglaura/koreascience-summarization)의 국문 논문에서 셌습니다. 논문의 문장은 들어 있지 않으며, 논문 목록은 [학습 기록](https://github.com/suden91/korean-academic-review/tree/main/training)에 있습니다.

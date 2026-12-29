@@ -26,6 +26,23 @@ class Directory(unittest.TestCase):
                 self.assertIsNone(re.search(r'\.py\b|```|^\s*(import|def|pip|npm|npx|curl) ', t, re.M), p)
         self.assertLess(size, 500 * 1024)
 
+    def test_no_words_the_directory_refuses(self):
+        # 낱말만 보고 거르는 검사라 뜻과 상관없이 쓰지 않는다. "Claude plugin"도 명령으로 읽힌다
+        bad = re.compile(r'claude plugin|/plugin|\b(install|download|marketplace|npm|npx|pip|uvx|curl|wget|hooks?|scripts?|shell|terminal|settings|credentials?|tokens?|agents?|mcp)\b'
+                         r'|설치|내려받|다운로드|터미널|스크립트|훅|\$\w|--[a-z]|&#|CLAUDE\.md|AGENTS\.md', re.I)
+        for p in self.files():
+            if not p.endswith(('.png', 'LICENSE.md')):
+                self.assertIsNone(bad.search(re.sub(r'https?://[^\s)"]+', '', read(p))), p)
+
+    def test_addresses_only_where_updates_allow(self):
+        for p in self.files():
+            if not p.endswith(('.png', 'README.md', 'LICENSE.md', 'plugin.json')):
+                self.assertNotIn('://', read(p), p)
+
+    def test_privacy_policy_exists(self):
+        d = json.loads(read(LITE, '.claude-plugin', 'plugin.json'))
+        self.assertTrue(os.path.exists(os.path.join(ROOT, d['privacyPolicyUrl'].split('/blob/main/')[1])))
+
     def test_rules_match_the_full_version(self):
         rows = lambda t: [(m[0], m[1]) for m in re.findall(r'^\| (K-[A-Z]\d+) \|.*\| ([^|]+) \| [^|]+ \|$', t, re.M)]
         self.assertEqual(rows(read(REF, 'rules.md')), rows(read(FULL, 'rules.md')))
