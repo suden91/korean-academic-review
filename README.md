@@ -5,7 +5,7 @@
 | 플러그인 | 하는 일 |
 |---|---|
 | [`korean-academic-review`](plugins/korean-academic-review) | 국문 원고와 지원서류의 문장, 문단, 구조를 점검하고 고칩니다. 글의 흐름 진단과 요약본의 원문 대조, LaTeX 조판(그림과 표의 배치) 점검도 맡습니다 |
-| [`bilingual-paper-writing`](plugins/bilingual-paper-writing) | 영문 원고의 작성과 점검, 수정을 돕고 글의 흐름도 진단합니다. 설명은 한국어로 하고, 한국어 번역본을 고치거나 한국어로 요청하면 영문에 반영합니다 |
+| [`bilingual-paper-writing`](plugins/bilingual-paper-writing) | 영문 논문의 작성과 점검, 수정을 돕고 글의 흐름도 진단합니다. 설명은 한국어로 하고, 한국어 번역본을 고치거나 한국어로 요청하면 영문에 반영합니다 |
 
 고쳐 달라고 하기 전에는 문제만 짚어 줍니다. 점검 스크립트가 원고를 다른 곳으로 보내는 일도 없습니다.
 
@@ -15,7 +15,7 @@
 
 **[국문 논문·자소서 첨삭(`water-degree`)을 Claude에 추가하기](https://claude.ai/customize/plugins/id/cc553c9f-61eb-4cc2-83df-d06dfbeaa69d%40anthropic-plugin-directory?via=directory)**
 
-Claude 플러그인 디렉터리에 올린 가벼운 판입니다. 파일을 내려받지 않고 링크에서 바로 추가할 수 있으며, 국문 원고와 지원서류를 점검하고 고칩니다. 규칙 72개는 아래의 국문 플러그인과 같지만 스크립트가 없어서 모형을 쓰는 흐름 진단, 수치와 인용의 자동 대조, LaTeX 조판 점검은 되지 않습니다. 이 기능들이 필요하면 아래 방법으로 전체판을 설치하세요. 둘 중 하나만 쓰면 됩니다.
+Claude 플러그인 디렉터리에 올린 가벼운 판입니다. 파일을 내려받지 않고 링크에서 바로 추가할 수 있으며, 국문 원고와 지원서류를 점검하고 고칩니다. 점검 규칙은 아래의 국문 플러그인과 같지만 스크립트가 없어서 모형을 쓰는 흐름 진단, 수치와 인용의 자동 대조, LaTeX 조판 점검은 되지 않습니다. 이 기능들이 필요하면 아래 방법으로 전체판을 설치하세요. 둘 중 하나만 쓰면 됩니다.
 
 ### Claude Code
 
@@ -64,7 +64,7 @@ ChatGPT에서는 [`GPT용/지침.md`](GPT용/지침.md)를 프로젝트 지침�
 
 원고는 `.tex`, `.docx`, `.hwpx`, `.txt` 파일로 올립니다. 한글의 `.hwp` 파일은 읽지 못하므로 [다른 이름으로 저장]에서 HWPX로 바꿔 주세요.
 
-점검은 구조, 문단, 문장 단위로 나뉘고, 따로 말하지 않으면 문단 단위로 봅니다. 점검에 쓰는 규칙 72개는 [`rules.md`](plugins/korean-academic-review/skills/korean-academic-review/references/rules.md)에 모아 두었습니다.
+점검은 구조, 문단, 문장 단위로 나뉘고, 따로 말하지 않으면 문단 단위로 봅니다. 점검 규칙 70개와 작업 원칙 2개는 [`rules.md`](plugins/korean-academic-review/skills/korean-academic-review/references/rules.md)에 모아 두었습니다.
 
 ### 영문 원고
 
