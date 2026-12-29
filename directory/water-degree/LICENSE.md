@@ -24,4 +24,3 @@ SOFTWARE.
 Portions adapted from SciWrite (https://github.com/labarba/sciwrite) are
 licensed under CC BY 4.0 and from SNL-UCSB paper-writing-skill
 (https://github.com/SNL-UCSB/paper-writing-skill) under the MIT License.
-See NOTICE.

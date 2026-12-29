@@ -128,7 +128,7 @@ claude.ai에 zip으로 올려 쓰고 있었다면 예전 스킬을 지우고 새
 ```
 plugins/korean-academic-review/      국문 플러그인(국문 점검과 수정, LaTeX 조판 점검)
 plugins/bilingual-paper-writing/     영문 플러그인
-directory/                           Claude 플러그인 디렉터리용 국문 플러그인(스크립트를 뺀 판)
+directory/                           Claude 플러그인 디렉터리용 국문 플러그인(스크립트를 뺀 판)과 개인정보 처리방침
 dist/                                claude.ai 업로드용 zip
 점검기.html, 사용방법.txt              설치 없이 쓰는 점검기와 사용법
 GPT용/                                ChatGPT용 지침과 규칙

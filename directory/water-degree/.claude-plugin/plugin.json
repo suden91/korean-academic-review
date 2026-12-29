@@ -1,8 +1,8 @@
 {
   "name": "water-degree",
   "displayName": "국문 논문·자소서 첨삭",
-  "version": "1.0.0",
-  "description": "국문 논문, 학위논문 요약본, 보고서, 지원서류를 점검합니다. 문장과 문단, 구조, 글의 흐름에서 고칠 곳을 짚어 주고, 요청하면 원문과 대조하며 고칩니다. 글로 된 규칙만 들어 있고 프로그램은 없습니다.",
+  "version": "1.0.1",
+  "description": "국문 논문, 학위논문 요약본, 보고서, 지원서류를 점검합니다. 문장과 문단, 구조, 글의 흐름에서 고칠 곳을 짚어 주고, 요청하면 원문과 대조하며 고칩니다.",
   "author": {
     "name": "suden91"
   },
@@ -10,7 +10,7 @@
   "license": "MIT",
   "documentationUrl": "https://github.com/suden91/korean-academic-review/blob/main/directory/water-degree/README.md",
   "supportUrl": "https://github.com/suden91/korean-academic-review/issues",
-  "privacyPolicyUrl": "https://github.com/suden91/korean-academic-review/blob/main/directory/water-degree/PRIVACY.md",
+  "privacyPolicyUrl": "https://github.com/suden91/korean-academic-review/blob/main/directory/privacy/water-degree.md",
   "keywords": [
     "korean",
     "academic-writing",
