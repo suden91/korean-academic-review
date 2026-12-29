@@ -13,9 +13,14 @@
 
 ### Claude 앱에서 바로 추가하기
 
-**[국문 논문·자소서 첨삭(`water-degree`)을 Claude에 추가하기](https://claude.ai/customize/plugins/id/cc553c9f-61eb-4cc2-83df-d06dfbeaa69d%40anthropic-plugin-directory?via=directory)**
+- **[국문 논문·자소서 첨삭(`water-degree`)](https://claude.ai/customize/plugins/id/cc553c9f-61eb-4cc2-83df-d06dfbeaa69d%40anthropic-plugin-directory?via=directory)**
+- **[영문 논문 작성과 첨삭(`water-degree-global`)](https://claude.ai/customize/plugins/id/fcda4491-deeb-4589-80d9-39e2f7d0712e%40anthropic-plugin-directory?via=directory)**
 
-Claude 플러그인 디렉터리에 올린 가벼운 판입니다. 파일을 내려받지 않고 링크에서 바로 추가할 수 있으며, 국문 원고와 지원서류를 점검하고 고칩니다. 점검 규칙은 아래의 국문 플러그인과 같지만 스크립트가 없어서 모형을 쓰는 흐름 진단, 수치와 인용의 자동 대조, LaTeX 조판 점검은 되지 않습니다. 이 기능들이 필요하면 아래 방법으로 전체판을 설치하세요. 둘 중 하나만 쓰면 됩니다.
+Claude 플러그인 디렉터리에 올린 가벼운 판입니다. 파일을 내려받지 않고 링크에서 바로 추가할 수 있습니다.
+
+국문판은 원고와 지원서류를 점검하고 고칩니다. 영문판은 한국어 메모로 논문을 쓰고, 한국어를 고치거나 고칠 곳을 한국어로 말하면 영문에 반영합니다.
+
+두 판에는 스크립트가 없어서 모형을 쓰는 흐름 진단, 수치와 인용의 자동 대조, LaTeX 조판 점검은 되지 않습니다. 이 기능들이 필요하면 아래 방법으로 전체판을 설치하세요. 국문과 영문 각각 가벼운 판과 전체판 가운데 하나만 쓰면 됩니다.
 
 ### Claude Code
 
