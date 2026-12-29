@@ -6,7 +6,7 @@
 
 ## 다루는 정보
 
-- Claude는 사용자가 영문 작성이나 점검을 부탁하며 준 메모와 원고를 읽습니다. 자기소개서 같은 원고에는 이름, 학교, 경력 같은 개인정보가 들어 있을 수 있습니다.
+- Claude는 사용자가 영문 작성이나 점검을 부탁하며 준 메모와 원고를 읽습니다. 원고에는 이름, 소속, 연락처 같은 개인정보가 들어 있을 수 있습니다.
 
 ## 저장과 전송
 
@@ -34,7 +34,7 @@ Effective date: December 29, 2026
 
 `water-degree-global` is a Claude plugin that contains only written instructions and rules. The author (suden91) does not receive or collect any information through it.
 
-- **Information handled.** Claude reads the notes and manuscripts that the user provides for writing or review. A manuscript such as a job-application essay may contain personal details, for example a name, school, or work history.
+- **Information handled.** Claude reads the notes and manuscripts that the user provides for writing or review. A manuscript may contain personal details, for example a name, affiliation, or contact address.
 - **Storage and retention.** The plugin does not store manuscripts or personal data, so nothing is retained.
 - **Sharing.** The plugin has no server, analytics, or connector, and does not send manuscripts to the author or to third parties. Claude may use its web search feature to check how a term is used. The instructions tell Claude not to disclose the manuscript.
 - **Processing by Claude.** Manuscripts and conversations are processed within the Claude service that the user is using, under [Anthropic's Privacy Policy](https://www.anthropic.com/legal/privacy) and the user's account settings.

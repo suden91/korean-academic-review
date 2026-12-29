@@ -1,8 +1,8 @@
-# water-degree-global: 영문 논문·자소서 작성과 첨삭
+# water-degree-global: 영문 논문 작성과 첨삭
 
 **한국어만 고치면 영문이 따라 바뀌는** Claude 플러그인입니다. 영어로 글쓰기가 편하지 않은 한국어 사용자를 위해 만들었습니다. 한국어 메모로 영문을 쓰고, 번역본을 고치거나 고칠 곳을 한국어로 말하면 영문에 반영합니다. 이미 쓴 영문도 점검해 한국어로 설명합니다. 자료에 없는 내용은 지어내지 않습니다.
 
-*English summary: helps Korean speakers write and revise English papers and application essays. The user edits a Korean version or describes a change in Korean, and Claude updates the matching English. It also reviews existing English drafts for structure, flow, grammar and wording, and explains every point in Korean. It contains written guidance only.*
+*English summary: helps Korean speakers write and revise English research papers. The user edits a Korean version or describes a change in Korean, and Claude updates the matching English. It also reviews existing English drafts for structure, flow, grammar and wording, and explains every point in Korean. It contains written guidance only.*
 
 ## 이런 식으로 씁니다
 
@@ -37,7 +37,7 @@
 | "두 번째 문단에서 이 얘기는 빼 줘" | 한국어와 영문을 함께 고칩니다 |
 | "이 영문 초록 봐 줘" | 흐름과 문장을 점검해 한국어로 설명합니다 |
 | "고쳐 줘" | 문단 순서, 문장 순서, 표현 순으로 고치고 바뀐 뜻을 한국어로 보여 줍니다 |
-| "이 자기소개서를 영어로 써 줘" | 한국어 원고의 뜻과 세기를 지키며 영문을 씁니다 |
+| "이 국문 초록을 영어로 써 줘" | 한국어의 뜻과 주장의 세기를 지키며 영문을 씁니다 |
 
 뜻은 한국어를 따르고, 영어로 쓰는 방식은 영문 규칙을 따릅니다. 시킨 영어 표현이 문법에 어긋나거나 뜻을 바꾸면 까닭을 한국어로 알려 줍니다. 요청하지 않으면 고쳐 쓰지 않습니다.
 
@@ -81,6 +81,7 @@
 - 이 판이 문제를 얼마나 정확히 찾는지는 따로 재지 않았습니다. 전체판의 시험 성적은 이 판에 해당하지 않습니다.
 - 바뀐 곳 찾기와 수치 대조는 긴 글에서 놓칠 수 있습니다.
 - 흐름의 기준은 이공계 논문에서 셌으므로 인문사회 논문에는 맞지 않을 수 있습니다.
+- 논문용입니다. 커버레터나 자기소개서를 위한 규칙은 없습니다.
 
 ## 문의와 라이선스
 
