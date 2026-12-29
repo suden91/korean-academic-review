@@ -1,0 +1,38 @@
+{
+ "water-degree": [
+  "LICENSE.md",
+  "application.md",
+  "checks.md",
+  "compare.md",
+  "flow.md",
+  "https://creativecommons.org/licenses/by/4.0/",
+  "https://github.com/SNL-UCSB/paper-writing-skill",
+  "https://github.com/labarba/sciwrite",
+  "https://github.com/suden91/korean-academic-review",
+  "https://github.com/suden91/korean-academic-review/blob/main/directory/privacy/water-degree.md",
+  "https://github.com/suden91/korean-academic-review/blob/main/directory/water-degree/README.md",
+  "https://github.com/suden91/korean-academic-review/issues",
+  "https://github.com/suden91/korean-academic-review/tree/main/training",
+  "https://huggingface.co/datasets/nglaura/koreascience-summarization",
+  "hwpx.md",
+  "rules.md"
+ ],
+ "water-degree-global": [
+  "LICENSE.md",
+  "checks.md",
+  "english.md",
+  "flow.md",
+  "https://creativecommons.org/licenses/by/4.0/",
+  "https://github.com/SNL-UCSB/paper-writing-skill",
+  "https://github.com/labarba/sciwrite",
+  "https://github.com/suden91/korean-academic-review",
+  "https://github.com/suden91/korean-academic-review/blob/main/directory/privacy/water-degree-global.md",
+  "https://github.com/suden91/korean-academic-review/blob/main/directory/water-degree-global/README.md",
+  "https://github.com/suden91/korean-academic-review/issues",
+  "https://github.com/suden91/korean-academic-review/tree/main/directory/water-degree",
+  "https://github.com/suden91/korean-academic-review/tree/main/plugins/bilingual-paper-writing",
+  "https://github.com/suden91/korean-academic-review/tree/main/training",
+  "pair.md",
+  "review.md"
+ ]
+}

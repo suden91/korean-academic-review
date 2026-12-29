@@ -21,7 +21,7 @@ description: 한국어 사용자의 영문 논문과 초록을 쓰고 점검하�
 | 한국어와 영문을 짝으로 다룰 때(1, 2, 3절) | `references/pair.md` |
 | 점검하거나 고칠 때(4, 5절) | `references/review.md`, `references/checks.md` |
 | 초록, 서론, 고찰, 결론의 흐름을 볼 때 | `references/flow.md` |
-| **섹션이 셋 이상이거나 문장이 백 개를 넘어 보일 때** | `references/long.md`를 먼저. 섹션 지도를 만든 뒤 한 섹션씩 문단과 문장으로 내려간다 |
+| **섹션이 셋 이상이거나 문장이 백 개를 넘어 보일 때** | `references/flow.md`의 "긴 원고를 섹션, 문단, 문장으로 나눠 보기"를 먼저. 섹션 지도를 만든 뒤 한 섹션씩 문단과 문장으로 내려간다 |
 
 ## 원칙
 
