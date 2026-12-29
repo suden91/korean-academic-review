@@ -2,7 +2,7 @@
 import sys; from ordstat import *
 import numpy as np
 lang,out=sys.argv[1:3]
-path=f'{S}/../models/flow_{lang}.npz'; z=np.load(path,allow_pickle=False); D={k:z[k] for k in z.files if not k.startswith('ref|') or k.split('|')[2] in('share','present','n_med')}
+path=f'data/flow_{lang}.npz'; z=np.load(path,allow_pickle=False); D={k:z[k] for k in z.files if not k.startswith('ref|') or k.split('|')[2] in('share','present','n_med')}
 f.Flow.order_ref=lambda *a:None
 M=f.Flow(lang); va=pickle.load(open('data/en_split.pkl' if lang=='en' else 'data/ko_docs.pkl','rb'))[1]; r=np.random.default_rng(0); g=np.linspace(0,1,201)
 def binned(X,low,need):
