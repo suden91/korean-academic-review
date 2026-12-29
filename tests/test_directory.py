@@ -1,8 +1,8 @@
 """디렉터리판(directory/)이 받아 주는 파일만 담고, 전체판의 규칙과 어긋나지 않는지 본다"""
 import json, os, re, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LITE = os.path.join(ROOT, 'directory', 'water-degree')
-REF = os.path.join(LITE, 'skills', 'water-degree', 'references')
+KO, EN = (os.path.join(ROOT, 'directory', n) for n in ('water-degree', 'water-degree-global'))
+REF = os.path.join(KO, 'skills', 'water-degree', 'references')
 FULL = os.path.join(ROOT, 'plugins', 'korean-academic-review', 'skills', 'korean-academic-review', 'references')
 
 
@@ -12,19 +12,20 @@ def read(*p):
 
 
 class Directory(unittest.TestCase):
-    def files(self):
-        return [os.path.join(d, f) for d, _, fs in os.walk(LITE) for f in fs]
+    def files(self, *roots):
+        return [os.path.join(d, f) for r in roots or (KO, EN) for d, _, fs in os.walk(r) for f in fs]
 
     def test_only_accepted_files(self):
-        size = 0
-        for p in self.files():
-            self.assertIn(os.path.splitext(p)[1], ('.md', '.txt', '.json', '.png'), p)
-            if not p.endswith('.png'):
-                t = read(p)
-                size += os.path.getsize(p)
-                self.assertFalse(t.startswith('#!') or '\0' in t, p)
-                self.assertIsNone(re.search(r'\.py\b|```|^\s*(import|def|pip|npm|npx|curl) ', t, re.M), p)
-        self.assertLess(size, 500 * 1024)
+        for root in (KO, EN):
+            size = 0
+            for p in self.files(root):
+                self.assertIn(os.path.splitext(p)[1], ('.md', '.txt', '.json', '.png'), p)
+                if not p.endswith('.png'):
+                    t = read(p)
+                    size += os.path.getsize(p)
+                    self.assertFalse(t.startswith('#!') or '\0' in t, p)
+                    self.assertIsNone(re.search(r'\.py\b|```|^\s*(import|def|pip|npm|npx|curl) ', t, re.M), p)
+            self.assertLess(size, 500 * 1024)
 
     def test_no_words_the_directory_refuses(self):
         # 낱말만 보고 거르는 검사라 뜻과 상관없이 쓰지 않는다. "Claude plugin"도 명령으로 읽힌다
@@ -40,8 +41,10 @@ class Directory(unittest.TestCase):
                 self.assertNotIn('://', read(p), p)
 
     def test_privacy_policy_exists(self):
-        d = json.loads(read(LITE, '.claude-plugin', 'plugin.json'))
-        self.assertTrue(os.path.exists(os.path.join(ROOT, d['privacyPolicyUrl'].split('/blob/main/')[1])))
+        for root in (KO, EN):
+            d = json.loads(read(root, '.claude-plugin', 'plugin.json'))
+            for k in ('privacyPolicyUrl', 'documentationUrl'):
+                self.assertTrue(os.path.exists(os.path.join(ROOT, d[k].split('/blob/main/')[1])), k)
 
     def test_rules_match_the_full_version(self):
         rows = lambda t: [(m[0], m[1]) for m in re.findall(r'^\| (K-[A-Z]\d+) \|.*\| ([^|]+) \| [^|]+ \|$', t, re.M)]
@@ -56,11 +59,23 @@ class Directory(unittest.TestCase):
                 self.assertLessEqual(set(re.findall(r'K-[A-Z]\d+', read(p))), known, p)
 
     def test_links_and_references(self):
-        for link in re.findall(r'\]\((?!https?:|#)([^)]+)\)', read(LITE, 'README.md')):
-            self.assertTrue(os.path.exists(os.path.join(LITE, link)), link)
-        for n in set(re.findall(r'references/([a-z]+\.md)', read(os.path.dirname(REF), 'SKILL.md'))):
-            self.assertTrue(os.path.exists(os.path.join(REF, n)), n)
-        self.assertEqual(json.loads(read(LITE, '.claude-plugin', 'plugin.json'))['name'], 'water-degree')
+        for root in (KO, EN):
+            name = os.path.basename(root)
+            skill = os.path.join(root, 'skills', name)
+            for link in re.findall(r'\]\((?!https?:|#)([^)]+)\)', read(root, 'README.md')):
+                self.assertTrue(os.path.exists(os.path.join(root, link)), link)
+            for f in ['SKILL.md'] + [os.path.join('references', n) for n in os.listdir(os.path.join(skill, 'references'))]:
+                for n in set(re.findall(r'`(?:references/)?([a-z]+\.md)`', read(skill, f))):
+                    self.assertTrue(os.path.exists(os.path.join(skill, 'references', n)), (f, n))
+            self.assertEqual(json.loads(read(root, '.claude-plugin', 'plugin.json'))['name'], name)
+            self.assertIn(f'name: {name}\n', read(skill, 'SKILL.md'))
+
+    def test_english_rules_exist_in_the_full_version(self):
+        full = os.path.join(ROOT, 'plugins', 'bilingual-paper-writing', 'skills', 'bilingual-paper-writing', 'references')
+        known = set(re.findall(r'E-[A-Z]?\d+', read(full, 'english.md') + read(full, 'english-review.md')))
+        for p in self.files(EN):
+            if p.endswith('.md'):
+                self.assertLessEqual(set(re.findall(r'\bE-[A-Z]?\d+', read(p))), known, p)
 
 
 if __name__ == '__main__':
