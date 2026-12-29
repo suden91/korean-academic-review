@@ -48,7 +48,7 @@
 | "맞춤법이랑 띄어쓰기만 고쳐 줘" | 말한 범위만 고칩니다 |
 | "그림이 여백 밖으로 나가" | LaTeX의 로그와 PDF를 읽고 tex의 어느 줄을 고칠지 알려 줍니다 |
 
-따로 말하지 않으면 문단 단위로 점검합니다. 규칙 72개는 [`rules.md`](skills/korean-academic-review/references/rules.md)에 있습니다.
+따로 말하지 않으면 문단 단위로 점검합니다. 점검 규칙 70개와 작업 원칙 2개는 [`rules.md`](skills/korean-academic-review/references/rules.md)에 있습니다.
 
 ## 설치
 
