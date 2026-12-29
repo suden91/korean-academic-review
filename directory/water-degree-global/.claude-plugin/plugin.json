@@ -1,7 +1,7 @@
 {
   "name": "water-degree-global",
   "displayName": "영문 논문 작성과 첨삭",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "한국어로 고치면 영문이 따라 바뀝니다. 한국어 메모로 영문 논문을 쓰고, 한국어 번역본을 고치거나 고칠 곳을 한국어로 말하면 영문에 반영합니다. 이미 쓴 영문의 흐름과 문장도 점검해 한국어로 설명합니다.",
   "author": {
     "name": "suden91"

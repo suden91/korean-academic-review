@@ -1,9 +1,10 @@
 {
  "water-degree": [
+  "Contents/section0.xml",
   "LICENSE.md",
-  "application.md",
+  "SKILL.md",
   "checks.md",
-  "compare.md",
+  "examples/draft.txt",
   "flow.md",
   "https://creativecommons.org/licenses/by/4.0/",
   "https://github.com/SNL-UCSB/paper-writing-skill",
@@ -14,13 +15,21 @@
   "https://github.com/suden91/korean-academic-review/issues",
   "https://github.com/suden91/korean-academic-review/tree/main/training",
   "https://huggingface.co/datasets/nglaura/koreascience-summarization",
-  "hwpx.md",
-  "rules.md"
+  "references/application.md",
+  "references/checks.md",
+  "references/compare.md",
+  "references/flow.md",
+  "references/hwpx.md",
+  "references/rules.md",
+  "rules.md",
+  "skills/water-degree/references/flow.md",
+  "skills/water-degree/references/rules.md"
  ],
  "water-degree-global": [
   "LICENSE.md",
   "checks.md",
   "english.md",
+  "examples/memo.txt",
   "flow.md",
   "https://creativecommons.org/licenses/by/4.0/",
   "https://github.com/SNL-UCSB/paper-writing-skill",
@@ -33,6 +42,12 @@
   "https://github.com/suden91/korean-academic-review/tree/main/plugins/bilingual-paper-writing",
   "https://github.com/suden91/korean-academic-review/tree/main/training",
   "pair.md",
-  "review.md"
+  "references/checks.md",
+  "references/english.md",
+  "references/flow.md",
+  "references/pair.md",
+  "references/review.md",
+  "skills/water-degree-global/references/checks.md",
+  "skills/water-degree-global/references/flow.md"
  ]
 }
